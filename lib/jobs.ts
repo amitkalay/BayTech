@@ -8,6 +8,7 @@ export type Company = {
   name: string;
   ats: ATS;
   board: string;
+  includeContent?: boolean;
 };
 
 export type Job = {
@@ -61,7 +62,7 @@ export const companies: Company[] = [
   { name: "Gusto", ats: "greenhouse", board: "gusto" },
   { name: "Discord", ats: "greenhouse", board: "discord" },
   { name: "Dropbox", ats: "greenhouse", board: "dropbox" },
-  { name: "Affirm", ats: "greenhouse", board: "affirm" },
+  { name: "Affirm", ats: "greenhouse", board: "affirm", includeContent: true },
   { name: "Chime", ats: "greenhouse", board: "chime" },
   { name: "Twitch", ats: "greenhouse", board: "twitch" },
   { name: "Attentive", ats: "greenhouse", board: "attentive" },
@@ -76,7 +77,9 @@ export const companies: Company[] = [
 ];
 
 function cleanText(value?: string) {
-  return (value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+  return (value ?? "").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"').replace(/\s+/g, " ").trim();
 }
 
 function makeJob(
@@ -121,19 +124,20 @@ function makeJob(
   };
 }
 
-async function fetchJson(url: string) {
+async function fetchJson(url: string, includeContent = false) {
   const response = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": "BayTechJobMap/1.0 (+https://github.com/amitkalay/BayTech)" },
-    next: { revalidate: 21_600 },
+    ...(includeContent ? { cache: "no-store" as const } : { next: { revalidate: 21_600 } }),
     signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) throw new Error(`Feed responded ${response.status}`);
   return response.json();
 }
 
-async function fetchCompany(company: Company): Promise<Job[]> {
+async function fetchCompany(company: Company, includeContent = false): Promise<Job[]> {
     if (company.ats === "greenhouse") {
-      const data = await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${company.board}/jobs`);
+      const url = `https://boards-api.greenhouse.io/v1/boards/${company.board}/jobs`;
+      const data = await fetchJson(includeContent ? `${url}?content=true` : url, includeContent);
       if (!Array.isArray(data.jobs)) throw new Error("Invalid employer feed");
       return data.jobs.map((job: Record<string, unknown>) => {
         const location = (job.location as { name?: string } | undefined)?.name ?? "";
@@ -182,6 +186,22 @@ async function fetchCompany(company: Company): Promise<Job[]> {
     }).filter((job: Job | null): job is Job => Boolean(job));
 }
 
+// Selected boards publish explicit evidence in their descriptions. Large raw
+// Greenhouse feeds exceed Next's fetch cache limit, so cache the projected jobs.
+const detailedBoards = new Map<string, { expiresAt: number; jobs: Promise<Job[]> }>();
+
+function companyJobs(company: Company): Promise<Job[]> {
+  if (!company.includeContent) return fetchCompany(company);
+  const cached = detailedBoards.get(company.board);
+  if (cached && cached.expiresAt > Date.now()) return cached.jobs;
+  const jobs = fetchCompany(company, true).catch(() => {
+    detailedBoards.delete(company.board);
+    return fetchCompany(company);
+  });
+  detailedBoards.set(company.board, { expiresAt: Date.now() + 21_600_000, jobs });
+  return jobs;
+}
+
 function ashbyId(value: unknown) {
   if (typeof value !== "string") return undefined;
   return value.match(/\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\/application)?\/?(?:[?#]|$)/i)?.[1];
@@ -191,7 +211,7 @@ export async function getJobs(): Promise<JobsResponse> {
   const [results, snapshot] = await Promise.all([
     Promise.all(companies.map(async (company) => {
       try {
-        return { jobs: await fetchCompany(company), healthy: true, company };
+        return { jobs: await companyJobs(company), healthy: true, company };
       } catch {
         return { jobs: [], healthy: false, company };
       }

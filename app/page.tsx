@@ -158,6 +158,8 @@ export default function Home() {
 
   const softwareCount = data?.jobs.filter((job) => job.category === "Software engineering").length ?? 0;
   const fdeCount = data?.jobs.filter((job) => job.category === "Forward deployed").length ?? 0;
+  const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
+  const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
   const selectedCityLabel = city ?? "All Bay Area";
 
   function chooseCity(value: string) {
@@ -232,8 +234,8 @@ export default function Home() {
             <label>Visa sponsorship
               <select value={sponsorship} onChange={(event) => setSponsorship(event.target.value as SponsorshipFilter)}>
                 <option value="any">Any sponsorship status</option>
-                <option value="available">Explicitly available</option>
-                <option value="unavailable">Explicitly unavailable</option>
+                <option value="available" disabled={sponsorshipAvailable === 0}>Explicitly available ({sponsorshipAvailable})</option>
+                <option value="unavailable" disabled={sponsorshipUnavailable === 0}>Explicitly unavailable ({sponsorshipUnavailable})</option>
               </select>
             </label>
           </div>
