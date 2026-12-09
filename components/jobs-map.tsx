@@ -41,7 +41,12 @@ function MapResizer() {
 export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, onJobSelect }: Props) {
   const groups = useMemo(() => {
     const grouped = new Map<string, Job[]>();
-    jobs.forEach((job) => grouped.set(job.city, [...(grouped.get(job.city) ?? []), job]));
+    for (const job of jobs) {
+      const key = `${job.city}:${job.latitude},${job.longitude}`;
+      const group = grouped.get(key);
+      if (group) group.push(job);
+      else grouped.set(key, [job]);
+    }
     return [...grouped.entries()];
   }, [jobs]);
 
@@ -50,7 +55,7 @@ export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, o
       center={[37.61, -122.28]}
       zoom={9}
       minZoom={8}
-      maxZoom={13}
+      maxZoom={16}
       scrollWheelZoom
       zoomControl={false}
       className="jobs-map"
@@ -61,11 +66,12 @@ export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, o
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <ZoomControl position="bottomright" />
-      {groups.map(([city, cityJobs]) => {
-        const first = cityJobs[0];
+      {groups.map(([key, placeJobs]) => {
+        const first = placeJobs[0];
+        const { city } = first;
         return (
           <CircleMarker
-            key={city}
+            key={key}
             center={[first.latitude, first.longitude]}
             radius={activeCity === city ? 19 : 16}
             pathOptions={{
@@ -78,9 +84,9 @@ export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, o
           >
             <Popup minWidth={230} maxWidth={300}>
               <div className="map-popup">
-                <strong>{city}</strong>
-                <span>{cityJobs.length} open engineering {cityJobs.length === 1 ? "role" : "roles"}</span>
-                {cityJobs.slice(0, 5).map((job) => (
+                <strong>{first.research?.point ? first.research.address : city}</strong>
+                <span>{placeJobs.length} engineering {placeJobs.length === 1 ? "role" : "roles"}{first.research?.point ? "" : " · City center"}</span>
+                {placeJobs.slice(0, 5).map((job) => (
                   <button
                     className={`popup-job ${selectedJob === job.id ? "is-selected" : ""}`}
                     key={job.id}
@@ -91,7 +97,7 @@ export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, o
                     <small>{job.company}</small>
                   </button>
                 ))}
-                {cityJobs.length > 5 && <small className="popup-more">+ {cityJobs.length - 5} more roles in the list</small>}
+                {placeJobs.length > 5 && <small className="popup-more">+ {placeJobs.length - 5} more roles in the list</small>}
               </div>
             </Popup>
           </CircleMarker>

@@ -19,14 +19,17 @@ import {
 } from "lucide-react";
 import MapLoader from "@/components/map-loader";
 import type { Job, JobsResponse } from "@/lib/jobs";
+import { cities } from "@/lib/job-rules";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
-const cityOptions = ["All Bay Area", "San Francisco", "South San Francisco", "San Bruno", "Millbrae", "Burlingame", "San Mateo", "Belmont", "San Carlos", "Redwood City", "Menlo Park", "Palo Alto", "Mountain View"];
+const cityOptions = ["All Bay Area", ...cities.map(({ name }) => name)];
+const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
 
 function timeAgo(value?: string) {
-  if (!value) return "Recently listed";
+  if (!value) return "Date unlisted";
   const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return "Recently listed";
+  if (Number.isNaN(date.valueOf())) return "Date unlisted";
   const days = Math.floor((Date.now() - date.valueOf()) / 86_400_000);
   if (days <= 0) return "Listed today";
   if (days === 1) return "Listed yesterday";
@@ -36,6 +39,24 @@ function timeAgo(value?: string) {
 
 function initials(company: string) {
   return company.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function ResearchDetails({ research }: { research: NonNullable<Job["research"]> }) {
+  const interview = research.interview;
+  const scope = interview?.scope === "role" ? "Role interview" : interview?.scope === "company" ? "Company hiring guide" : "Application guidance";
+  return (
+    <details className="job-research" onClick={(event) => event.stopPropagation()}>
+      <summary>Role research</summary>
+      {research.address && <p><strong>Office address.</strong> <a href={research.addressSource} target="_blank" rel="noreferrer">{research.address}</a>{!research.point && " · City pin on map"}</p>}
+      {research.responsibility && <p><strong>What you’d do.</strong> {research.responsibility} <a href={research.listingSource} target="_blank" rel="noreferrer">Posting source</a></p>}
+      {interview && <p><strong>{scope}.</strong> {interview.summary}{interview.rounds && <> Published rounds: {interview.rounds}.</>}{interview.ai && <> AI guidance: {interview.ai}</>} <a href={interview.source} target="_blank" rel="noreferrer">Interview source</a></p>}
+      {research.prep && <p><strong>Practice prompt.</strong> {research.prep}</p>}
+      {research.signals?.map((signal) => (
+        <p key={`${signal.topic}:${signal.source}:${signal.scope}`}><strong>{signal.topic} ({signal.scope}).</strong> {signal.detail} <a href={signal.source} target="_blank" rel="noreferrer">Source</a></p>
+      ))}
+      <p><a href={researchUrl} target="_blank" rel="noreferrer">Tech Job Hunt research</a> · Reviewed {dateLabel.format(new Date(research.reviewedAt))}</p>
+    </details>
+  );
 }
 
 function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelect: () => void }) {
@@ -55,7 +76,7 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
       <div className="job-card-body">
         <div className="company-line">
           <span>{job.company}</span>
-          <span className="posted-time"><Clock3 size={12} strokeWidth={1.8} />{timeAgo(job.postedAt)}</span>
+          <span className="posted-time"><Clock3 size={12} strokeWidth={1.8} />{job.checkedAt ? `Snapshot · ${dateLabel.format(new Date(job.checkedAt))}` : timeAgo(job.postedAt)}</span>
         </div>
         <h3>{job.title}</h3>
         <div className="job-meta">
@@ -64,6 +85,7 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
           <span>{job.workMode}</span>
           {job.department && <><span className="meta-divider" /><span className="department-label">{job.department}</span></>}
         </div>
+        {job.research && <ResearchDetails research={job.research} />}
         <div className="job-card-footer">
           <span className={`role-pill ${job.category === "Forward deployed" ? "role-pill-fde" : ""}`}>
             {job.category === "Forward deployed" ? <Compass size={12} /> : <Code2 size={12} />}{job.category}
@@ -92,6 +114,7 @@ export default function Home() {
   const [sortRecent, setSortRecent] = useState(true);
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(48);
 
   useEffect(() => {
     let mounted = true;
@@ -110,13 +133,17 @@ export default function Home() {
     const filtered = (data?.jobs ?? []).filter((job) => {
       const matchesRole = role === "all" || job.category === role;
       const matchesCity = !city || job.city === city;
-      const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""}`.toLowerCase().includes(query);
+      const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""} ${job.research?.address ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
       return matchesRole && matchesCity && matchesQuery;
     });
     return filtered.sort((a, b) => sortRecent
-      ? Date.parse(b.postedAt ?? "") - Date.parse(a.postedAt ?? "")
+      ? (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0)
       : a.company.localeCompare(b.company));
   }, [data, search, role, city, sortRecent]);
+
+  const visibleJobs = filteredJobs.slice(0, visibleCount);
+  const jobFromMap = selectedJob && filteredJobs.find((job) => job.id === selectedJob);
+  if (jobFromMap && !visibleJobs.includes(jobFromMap)) visibleJobs.unshift(jobFromMap);
 
   const softwareCount = data?.jobs.filter((job) => job.category === "Software engineering").length ?? 0;
   const fdeCount = data?.jobs.filter((job) => job.category === "Forward deployed").length ?? 0;
@@ -139,7 +166,7 @@ export default function Home() {
           <span className="brand-descriptor">THE BAY AREA JOB MAP</span>
         </a>
         <div className="header-right">
-          <span className="live-indicator"><i /> Live company listings</span>
+          <span className="live-indicator"><i /> Company career listings</span>
           <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">About <ArrowUpRight size={14} /></a>
         </div>
       </header>
@@ -184,13 +211,14 @@ export default function Home() {
             <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>in {city ?? "San Francisco + Peninsula"}</span></> : "Loading live listings"}</div>
             <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Most recent" : "Company A–Z"}</button>
           </div>
-          {(loadError || data?.sources.healthy === 0) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
+          {(loadError || (data?.sources.healthy === 0 && data.jobs.length === 0)) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
           <div className="job-list">
             {!data && !loadError && <><JobSkeleton /><JobSkeleton /><JobSkeleton /></>}
             {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity("All Bay Area"); setRole("all"); }}>Clear all filters</button></div>}
-            {filteredJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
+            {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
+            {visibleCount < filteredJobs.length && <button className="load-more-jobs" type="button" onClick={() => setVisibleCount((count) => count + 48)}>Show more roles</button>}
           </div>
-          {data && <div className="list-footer"><span><i className="footer-live-dot" /> Live from {data.sources.healthy} of {data.sources.total} company boards</span><a href="#top">Back to top <ArrowRight size={13} /></a></div>}
+          {data && <div className="list-footer"><span><i className="footer-live-dot" /> {data.sources.healthy} of {data.sources.total} live boards{data.research && <> · {data.research.enriched} researched · {data.research.added} snapshot roles</>}</span><a href="#top">Back to top <ArrowRight size={13} /></a></div>}
         </div>
 
         <aside className={`map-panel ${mobileView === "map" ? "mobile-map-visible" : ""}`} aria-label="Map of jobs">
@@ -199,7 +227,7 @@ export default function Home() {
             {data ? <MapLoader jobs={filteredJobs} activeCity={activeCity} selectedJob={selectedJob} onCitySelect={(nextCity) => { setCity(nextCity); setActiveCity(nextCity); }} onJobSelect={(id) => setSelectedJob(id)} /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the Bay Area map"}</div>}
             <div className="map-caption"><span><MapPin size={13} /> {groupsLabel(filteredJobs)}</span><span>Pan · zoom · explore</span></div>
           </div>
-          <div className="map-note"><div className="map-note-icon"><Compass size={16} /></div><p><strong>Your next chapter is closer than you think.</strong><span>Select a place marker to narrow the list to jobs nearby.</span></p></div>
+          <div className="map-note"><div className="map-note-icon"><Compass size={16} /></div><p><strong>Your next chapter is closer than you think.</strong><span>Select a marker to explore roles. Pins show a sourced office or a city center.</span></p></div>
           <div className="map-credit">Map data &copy; OpenStreetMap contributors</div>
         </aside>
       </section>
@@ -210,6 +238,6 @@ export default function Home() {
 }
 
 function groupsLabel(jobs: Job[]) {
-  const count = new Set(jobs.map((job) => job.city)).size;
+  const count = new Set(jobs.map((job) => `${job.latitude},${job.longitude}`)).size;
   return `${count} ${count === 1 ? "place" : "places"} · ${jobs.length} ${jobs.length === 1 ? "role" : "roles"}`;
 }

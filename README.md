@@ -17,6 +17,20 @@ The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/j
 
 To add a company, add its public board name, ATS type, and display name to the `companies` list in `lib/jobs.ts`.
 
+## Tech Job Hunt research
+
+`GET /api/jobs` reads the [published Tech Job Hunt research snapshot](https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/) server-side. It verifies the opening catalog hash and research release timestamp, then projects eligible San Francisco and Peninsula software engineering and forward deployed roles. Greenhouse, Ashby, and Lever posting IDs join the sources. A successfully loaded employer board owns its openings and application links, so a snapshot cannot bring back a posting removed by that board.
+
+Cards label openings from the snapshot with the audit date. Those openings stop appearing at the snapshot’s expiry unless a live board supplies them. Matched employer listings can still show dated research with its original sources. Company guidance is labeled separately from role-specific evidence. Practice prompts are suggested exercises. BayTech caches the regional projection for 30 minutes per server instance. If the snapshot is unavailable or malformed, the employer feeds continue to serve listings. No API token or database migration is required. To roll back the integration, revert the integration commit.
+
+To run the integration regression tests locally:
+
+```bash
+test_dir=$(mktemp -d)
+npx tsc node_modules/next/types/global.d.ts tests/research-feed.test.ts --strict --esModuleInterop --target es2022 --module commonjs --skipLibCheck --outDir "$test_dir"
+node --test "$test_dir/tests/research-feed.test.js"
+```
+
 ## Map
 
-The interactive map uses OpenStreetMap tiles and includes OpenStreetMap attribution. Markers are grouped by city because most career feeds publish a city rather than an exact street address.
+The interactive map uses OpenStreetMap tiles and includes OpenStreetMap attribution. Markers use sourced, geocoded office locations when available. Other roles use city-center markers. Cards include the address source when the snapshot supplies one.

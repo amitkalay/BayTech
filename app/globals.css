@@ -102,6 +102,11 @@ a { color: inherit; text-decoration: none; }
 .job-meta svg { color: #a8735b; }
 .meta-divider { width: 2px; height: 2px; border-radius: 50%; background: #b5bab4; }
 .department-label { overflow: hidden; max-width: 110px; white-space: nowrap; text-overflow: ellipsis; }
+.load-more-jobs { width: 100%; padding: 12px; border: 1px solid #e8e7df; border-radius: 7px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 700; cursor: pointer; }
+.job-research { margin-top: 9px; border-top: 1px solid #e8e7df; color: #39463f; font-size: 12px; line-height: 1.45; }
+.job-research summary { padding-top: 8px; color: var(--green); cursor: pointer; font-weight: 700; }
+.job-research p { margin: 8px 0; overflow-wrap: anywhere; }
+.job-research a { color: var(--green); text-decoration: underline; }
 .job-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
 .role-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid #dce7db; border-radius: 4px; color: #58735c; background: #f5f8f1; font-size: 9px; }
 .role-pill-fde { color: #a36548; border-color: #f1dfd2; background: #fbf4ed; }

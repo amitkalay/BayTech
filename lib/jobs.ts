@@ -1,3 +1,6 @@
+import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
+import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
+
 export type ATS = "greenhouse" | "ashby" | "lever";
 
 export type Company = {
@@ -8,6 +11,10 @@ export type Company = {
 
 export type Job = {
   id: string;
+  sourceId?: string;
+  source: "employer" | "snapshot";
+  checkedAt?: string;
+  research?: JobResearch;
   title: string;
   company: string;
   location: string;
@@ -26,6 +33,7 @@ export type JobsResponse = {
   jobs: Job[];
   refreshedAt: string;
   sources: { total: number; healthy: number };
+  research?: { reviewedAt: string; enriched: number; added: number };
 };
 
 // Public career board identifiers. Add companies here as coverage expands.
@@ -63,52 +71,15 @@ export const companies: Company[] = [
   { name: "ElevenLabs", ats: "ashby", board: "elevenlabs" },
 ];
 
-const cities = [
-  { name: "San Francisco", pattern: /san francisco|\bsf,? ca\b/i, latitude: 37.7749, longitude: -122.4194 },
-  { name: "South San Francisco", pattern: /south san francisco/i, latitude: 37.6547, longitude: -122.4077 },
-  { name: "San Bruno", pattern: /san bruno/i, latitude: 37.6305, longitude: -122.4111 },
-  { name: "Millbrae", pattern: /millbrae/i, latitude: 37.5985, longitude: -122.3872 },
-  { name: "Burlingame", pattern: /burlingame/i, latitude: 37.5841, longitude: -122.3661 },
-  { name: "San Mateo", pattern: /san mateo/i, latitude: 37.563, longitude: -122.3255 },
-  { name: "Belmont", pattern: /belmont/i, latitude: 37.5202, longitude: -122.2758 },
-  { name: "San Carlos", pattern: /san carlos/i, latitude: 37.5072, longitude: -122.2605 },
-  { name: "Redwood City", pattern: /redwood city/i, latitude: 37.4852, longitude: -122.2364 },
-  { name: "Menlo Park", pattern: /menlo park/i, latitude: 37.453, longitude: -122.1817 },
-  { name: "Palo Alto", pattern: /palo alto/i, latitude: 37.4419, longitude: -122.143 },
-  { name: "Mountain View", pattern: /mountain view/i, latitude: 37.3861, longitude: -122.0839 },
-];
-
 function cleanText(value?: string) {
   return (value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
-}
-
-function roleCategory(title: string): Job["category"] | null {
-  const value = title.toLowerCase();
-  if (/forward[- ]deployed|\bfde\b/.test(value)) {
-    if (/program|partnership|\bpartner\b|sales|account|\bmanager\b|\bdirector\b|\bhead\b/.test(value)) return null;
-    return "Forward deployed";
-  }
-  if (/technical program manager|engineering program manager|\bprogram lead\b|project manager|software engineering manager|\bmanager, software engineering\b|director.*software engineering|head of.*engineering/.test(value)) return null;
-  if (/software|\bswe\b|frontend|front.end|backend|back.end|full.stack|platform engineer|infrastructure engineer|product engineer|machine learning engineer|ml engineer|ai engineer|application engineer|site reliability|devops engineer|mobile engineer|ios engineer|android engineer|security engineer/.test(value)) return "Software engineering";
-  return null;
-}
-
-function localCity(location: string) {
-  return cities.find((city) => city.pattern.test(location));
-}
-
-function isExplicitlyRemote(workplaceType?: string, isRemote?: boolean, location?: string, title?: string) {
-  if (isRemote === true || /remote/i.test(workplaceType ?? "")) return true;
-  // Career boards usually omit work mode when a local office is the job location.
-  // Exclude listings that explicitly call the role remote, even if they mention a local city.
-  if (/remote|anywhere/i.test(`${location ?? ""} ${title ?? ""}`)) return true;
-  return !localCity(location ?? "");
 }
 
 function makeJob(
   company: Company,
   input: {
     id?: string | number;
+    sourceId?: string;
     title?: string;
     location?: string;
     workplaceType?: string;
@@ -127,6 +98,8 @@ function makeJob(
   const description = cleanText(input.description).slice(0, 360);
   return {
     id: `${company.board}-${input.id ?? title}`,
+    sourceId: postingKey(company.ats, company.board, input.sourceId ?? input.id),
+    source: "employer",
     title,
     company: company.name,
     location,
@@ -155,7 +128,8 @@ async function fetchJson(url: string) {
 async function fetchCompany(company: Company): Promise<Job[]> {
     if (company.ats === "greenhouse") {
       const data = await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${company.board}/jobs`);
-      return (data.jobs ?? []).map((job: Record<string, unknown>) => {
+      if (!Array.isArray(data.jobs)) throw new Error("Invalid employer feed");
+      return data.jobs.map((job: Record<string, unknown>) => {
         const location = (job.location as { name?: string } | undefined)?.name ?? "";
         const departments = (job.departments as { name?: string }[] | undefined)?.map((item) => item.name).join(", ");
         return makeJob(company, {
@@ -171,10 +145,12 @@ async function fetchCompany(company: Company): Promise<Job[]> {
     }
     if (company.ats === "ashby") {
       const data = await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${company.board}`);
-      return (data.jobs ?? []).map((job: Record<string, unknown>) => makeJob(company, {
-        id: job.id as string,
+      if (!Array.isArray(data.jobs)) throw new Error("Invalid employer feed");
+      return data.jobs.map((job: Record<string, unknown>) => makeJob(company, {
+        id: job.id as string | undefined,
+        sourceId: ashbyId(job.jobUrl ?? job.applyUrl),
         title: job.title as string,
-        location: [job.location, ...(Array.isArray(job.secondaryLocations) ? job.secondaryLocations : [])].filter(Boolean).join("; "),
+        location: [job.location, ...(Array.isArray(job.secondaryLocations) ? job.secondaryLocations.map((entry) => typeof entry === "string" ? entry : entry?.location) : [])].filter(Boolean).join("; "),
         workplaceType: job.workplaceType as string | undefined,
         isRemote: job.isRemote as boolean | undefined,
         url: (job.jobUrl ?? job.applyUrl) as string,
@@ -184,7 +160,8 @@ async function fetchCompany(company: Company): Promise<Job[]> {
       })).filter((job: Job | null): job is Job => Boolean(job));
     }
     const data = await fetchJson(`https://api.lever.co/v0/postings/${company.board}?mode=json`);
-    return (data ?? []).map((job: Record<string, unknown>) => {
+    if (!Array.isArray(data)) throw new Error("Invalid employer feed");
+    return data.map((job: Record<string, unknown>) => {
       const categories = job.categories as Record<string, string> | undefined;
       return makeJob(company, {
         id: job.id as string,
@@ -193,26 +170,36 @@ async function fetchCompany(company: Company): Promise<Job[]> {
         workplaceType: job.workplaceType as string | undefined,
         url: (job.hostedUrl ?? job.applyUrl) as string,
         department: categories?.team ?? categories?.department,
-        postedAt: job.createdAt as string | undefined,
+        postedAt: typeof job.createdAt === "number" ? new Date(job.createdAt).toISOString() : undefined,
         description: job.descriptionPlain as string | undefined,
       });
     }).filter((job: Job | null): job is Job => Boolean(job));
 }
 
-export async function getJobs() {
-  const results = await Promise.all(companies.map(async (company) => {
-    try {
-      return { jobs: await fetchCompany(company), healthy: true };
-    } catch {
-      return { jobs: [], healthy: false };
-    }
-  }));
+function ashbyId(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  return value.match(/\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\/application)?\/?(?:[?#]|$)/i)?.[1];
+}
+
+export async function getJobs(): Promise<JobsResponse> {
+  const [results, snapshot] = await Promise.all([
+    Promise.all(companies.map(async (company) => {
+      try {
+        return { jobs: await fetchCompany(company), healthy: true, company };
+      } catch {
+        return { jobs: [], healthy: false, company };
+      }
+    })),
+    getResearchSnapshot(),
+  ]);
+  const healthy = results.filter((result) => result.healthy);
+  const healthyBoards = new Set(healthy.map(({ company }) => `${company.ats}:${company.board.toLowerCase()}`));
   const jobs = results.flatMap((result) => result.jobs);
-  const uniqueJobs = [...new Map(jobs.map((job) => [job.id, job])).values()];
-  uniqueJobs.sort((a, b) => Date.parse(b.postedAt ?? "") - Date.parse(a.postedAt ?? ""));
+  const merged = mergeResearch(jobs, healthyBoards, snapshot, Date.now());
+  merged.jobs.sort((a, b) => (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0));
   return {
-    jobs: uniqueJobs,
+    ...merged,
     refreshedAt: new Date().toISOString(),
-    sources: { total: companies.length, healthy: results.filter((result) => result.healthy).length },
+    sources: { total: companies.length, healthy: healthy.length },
   };
 }
