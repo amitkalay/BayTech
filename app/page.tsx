@@ -20,10 +20,12 @@ import {
 import MapLoader from "@/components/map-loader";
 import type { Job, JobsResponse } from "@/lib/jobs";
 import { cities } from "@/lib/job-rules";
+import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
 const cityOptions = ["All Bay Area", ...cities.map(({ name }) => name)];
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
 
 function timeAgo(value?: string) {
@@ -60,6 +62,7 @@ function ResearchDetails({ research }: { research: NonNullable<Job["research"]> 
 }
 
 function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelect: () => void }) {
+  const { description, salary, sponsorship } = postingDetails(job);
   return (
     <article
       className={`job-card ${active ? "job-card-active" : ""}`}
@@ -85,6 +88,12 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
           <span>{job.workMode}</span>
           {job.department && <><span className="meta-divider" /><span className="department-label">{job.department}</span></>}
         </div>
+        {(salary || description || sponsorship) && <details className="job-research" onClick={(event) => event.stopPropagation()}>
+          <summary>Posting details{salary && " · Salary published"}{sponsorship && ` · Sponsorship ${sponsorship.status}`}</summary>
+          {salary && <p><strong>Published salary.</strong> {salary.text} <a href={salary.source} target="_blank" rel="noreferrer">Salary source</a> · Observed {dateLabel.format(new Date(salary.observedAt))}</p>}
+          {description && <p><strong>{job.source === "snapshot" ? "Posting summary." : "Role description."}</strong> {description.text} <a href={description.source} target="_blank" rel="noreferrer">Job description</a></p>}
+          <p><strong>Visa sponsorship.</strong> {sponsorship ? <>{sponsorship.text} <a href={job.applyUrl} target="_blank" rel="noreferrer">Employer posting</a></> : "Unknown"}</p>
+        </details>}
         {job.research && <ResearchDetails research={job.research} />}
         <div className="job-card-footer">
           <span className={`role-pill ${job.category === "Forward deployed" ? "role-pill-fde" : ""}`}>
@@ -111,6 +120,8 @@ export default function Home() {
   const [city, setCity] = useState<string | null>(null);
   const [activeCity, setActiveCity] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
+  const [salary, setSalary] = useState<SalaryFilter>("any");
+  const [sponsorship, setSponsorship] = useState<SponsorshipFilter>("any");
   const [sortRecent, setSortRecent] = useState(true);
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
@@ -133,13 +144,13 @@ export default function Home() {
     const filtered = (data?.jobs ?? []).filter((job) => {
       const matchesRole = role === "all" || job.category === role;
       const matchesCity = !city || job.city === city;
-      const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""} ${job.research?.address ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
-      return matchesRole && matchesCity && matchesQuery;
+      const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""} ${postingLocation(job)} ${job.description ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
+      return matchesRole && matchesCity && matchesQuery && matchesPostingEvidence(job, salary, sponsorship);
     });
     return filtered.sort((a, b) => sortRecent
       ? (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0)
       : a.company.localeCompare(b.company));
-  }, [data, search, role, city, sortRecent]);
+  }, [data, search, role, city, salary, sponsorship, sortRecent]);
 
   const visibleJobs = filteredJobs.slice(0, visibleCount);
   const jobFromMap = selectedJob && filteredJobs.find((job) => job.id === selectedJob);
@@ -207,6 +218,25 @@ export default function Home() {
             <button className={role === "Software engineering" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Software engineering")} type="button" role="tab" aria-selected={role === "Software engineering"}>Software engineering <span>{data ? softwareCount : "—"}</span></button>
             <button className={role === "Forward deployed" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Forward deployed")} type="button" role="tab" aria-selected={role === "Forward deployed"}>Forward deployed <span>{data ? fdeCount : "—"}</span></button>
           </div>
+          <div className="posting-filters">
+            <label>Annual salary
+              <select value={salary} onChange={(event) => {
+                const value = event.target.value;
+                setSalary(value === "any" || value === "posted" ? value : Number(value));
+              }}>
+                <option value="any">Any salary</option>
+                <option value="posted">Posted USD range</option>
+                {salaryChoices.map((amount) => <option key={amount} value={amount}>${amount / 1_000}k+ minimum</option>)}
+              </select>
+            </label>
+            <label>Visa sponsorship
+              <select value={sponsorship} onChange={(event) => setSponsorship(event.target.value as SponsorshipFilter)}>
+                <option value="any">Any sponsorship status</option>
+                <option value="available">Explicitly available</option>
+                <option value="unavailable">Explicitly unavailable</option>
+              </select>
+            </label>
+          </div>
           <div className="listing-toolbar">
             <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>in {city ?? "San Francisco + Peninsula"}</span></> : "Loading live listings"}</div>
             <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Most recent" : "Company A–Z"}</button>
@@ -214,7 +244,7 @@ export default function Home() {
           {(loadError || (data?.sources.healthy === 0 && data.jobs.length === 0)) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
           <div className="job-list">
             {!data && !loadError && <><JobSkeleton /><JobSkeleton /><JobSkeleton /></>}
-            {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity("All Bay Area"); setRole("all"); }}>Clear all filters</button></div>}
+            {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity("All Bay Area"); setRole("all"); setSalary("any"); setSponsorship("any"); }}>Clear all filters</button></div>}
             {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
             {visibleCount < filteredJobs.length && <button className="load-more-jobs" type="button" onClick={() => setVisibleCount((count) => count + 48)}>Show more roles</button>}
           </div>

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap, ZoomControl } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Job } from "@/lib/jobs";
+import { postingLocation } from "@/lib/job-view";
 
 type Props = {
   jobs: Job[];
@@ -84,7 +85,7 @@ export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, o
           >
             <Popup minWidth={230} maxWidth={300}>
               <div className="map-popup">
-                <strong>{first.research?.point ? first.research.address : city}</strong>
+                <strong>{first.research?.point ? postingLocation(first) : city}</strong>
                 <span>{placeJobs.length} engineering {placeJobs.length === 1 ? "role" : "roles"}{first.research?.point ? "" : " · City center"}</span>
                 {placeJobs.slice(0, 5).map((job) => (
                   <button

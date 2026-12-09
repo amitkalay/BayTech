@@ -50,6 +50,21 @@ function date(value: unknown) {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
+function annualPay(value: unknown): Job["pay"] {
+  const details = record(value);
+  const source = https(details?.source);
+  const observedAt = date(details?.observedAt);
+  if (!source || !observedAt || !Array.isArray(details?.pay)) return;
+  const ranges = details.pay.flatMap((item) => {
+    const range = record(item);
+    if (!range || range.currency !== "USD" || range.unit !== "year") return [];
+    const { min, max } = range;
+    if (typeof min !== "number" || typeof max !== "number" || !Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return [];
+    return [{ min, max, label: string(range.label, 120) }];
+  });
+  if (ranges.length) return { ranges, source, observedAt };
+}
+
 function officePoint(value: unknown, city: NonNullable<ReturnType<typeof localCity>>): JobResearch["point"] {
   const result = record(value);
   const coords = result?.coordinates;
@@ -147,6 +162,12 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
     if (item?.remoteListed !== false || isExplicitlyRemote(string(facts?.workplace), false, location, title)) continue;
     const employer = record(companies[company.toLowerCase().replace(/[^a-z0-9]/g, "")]);
     const detail = researchFor(role, employer, guides, geocodes, reviewedAt, id, city, offices.length);
+    const brief = record(role?.brief);
+    const descriptionSource = https(brief?.source) ?? detail?.listingSource;
+    const responsibilities = brief && Array.isArray(brief.responsibilities)
+      ? brief.responsibilities.slice(0, 2).map((item) => string(item)).filter(Boolean).join(" ")
+      : undefined;
+    const description = descriptionSource ? responsibilities || detail?.responsibility : undefined;
     jobs.set(id, {
       id,
       sourceId: id,
@@ -162,6 +183,9 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       category,
       department: string(facts?.team) ?? string(facts?.department),
       applyUrl,
+      description,
+      descriptionSource: description ? descriptionSource : undefined,
+      pay: annualPay(role?.listingDetails),
       research: detail,
     });
   }
@@ -176,12 +200,17 @@ export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot:
     const key = job.sourceId ?? job.id;
     if (jobs.has(key)) continue;
     const match = snapshot?.jobs.get(key);
-    const research = match?.city === job.city ? match.research : undefined;
+    const localMatch = match?.city === job.city ? match : undefined;
+    const research = localMatch?.research;
+    const currentMatch = snapshot && now < snapshot.expiresAt ? localMatch : undefined;
     if (research) enriched++;
-    jobs.set(key, research ? {
+    jobs.set(key, research || currentMatch ? {
       ...job,
-      latitude: research.point?.[0] ?? job.latitude,
-      longitude: research.point?.[1] ?? job.longitude,
+      latitude: research?.point?.[0] ?? job.latitude,
+      longitude: research?.point?.[1] ?? job.longitude,
+      description: job.description ?? currentMatch?.description,
+      descriptionSource: job.descriptionSource ?? currentMatch?.descriptionSource,
+      pay: job.pay ?? currentMatch?.pay,
       research,
     } : job);
   }

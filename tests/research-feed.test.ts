@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { matchesPostingEvidence, postingDetails, sponsorshipFromDescription } from "../lib/job-view";
 import { mergeResearch, postingKey, projectSnapshot } from "../lib/research-feed";
 
 const checkedAt = "2026-12-08T10:00:00Z";
@@ -58,4 +59,35 @@ test("degrades to a city pin when the geocode does not belong to the listed offi
   assert.equal(row.research?.address, address);
   assert.equal(row.research?.point, undefined);
   assert.equal(row.latitude, 37.7749);
+});
+
+test("filters on posted annual USD ranges only and carries direct description sources", () => {
+  const evidence = {
+    ...research,
+    roles: { [id]: {
+      ...research.roles[id],
+      brief: { source: url, responsibilities: ["Build engineering systems."] },
+      listingDetails: { source: url, observedAt: checkedAt, pay: [
+        { min: 150_000, max: 180_000, unit: "year", currency: "USD" },
+        { min: 180_000, max: 200_000, unit: "year", currency: "CAD" },
+        { min: 80, max: 130, unit: "hour", currency: "USD" },
+      ] },
+    } },
+  };
+  const snapshot = projectSnapshot(release, evidence, worksites);
+  const row = snapshot.jobs.get(id)!;
+  assert.equal(postingDetails(row).description?.source, url);
+  assert.equal(row.pay?.ranges.length, 1);
+  assert.equal(matchesPostingEvidence(row, 150_000, "any"), true);
+  assert.equal(matchesPostingEvidence(row, 175_000, "any"), false);
+  assert.equal(matchesPostingEvidence(row, "any", "available"), false);
+  assert.equal(mergeResearch([{ ...row, pay: undefined }], new Set(), snapshot, Date.parse(expiresAt)).jobs[0].pay, undefined);
+});
+
+test("sponsorship requires an explicit statement for the individual role", () => {
+  assert.equal(sponsorshipFromDescription("Visa sponsorship is available for this position.")?.status, "available");
+  assert.equal(sponsorshipFromDescription("We are unable to sponsor visas for this position.")?.status, "unavailable");
+  assert.equal(sponsorshipFromDescription("Will you now or later need visa sponsorship?"), undefined);
+  assert.equal(sponsorshipFromDescription("Must be authorized to work in the United States."), undefined);
+  assert.equal(sponsorshipFromDescription("Visa sponsorship may be available for this position."), undefined);
 });

@@ -23,6 +23,8 @@ To add a company, add its public board name, ATS type, and display name to the `
 
 Cards label openings from the snapshot with the audit date. Those openings stop appearing at the snapshot’s expiry unless a live board supplies them. Matched employer listings can still show dated research with its original sources. Company guidance is labeled separately from role-specific evidence. Practice prompts are suggested exercises. BayTech caches the regional projection for 30 minutes per server instance. If the snapshot is unavailable or malformed, the employer feeds continue to serve listings. No API token or database migration is required. To roll back the integration, revert the integration commit.
 
+The client adapter powers the filters from published annual USD salary ranges and explicit role-level visa sponsorship statements. A salary floor requires every displayed annual range to meet it. Salary and description excerpts link back to the employer posting. Missing sponsorship evidence stays unknown and is excluded by both explicit filters. Interview information remains in the research panel.
+
 To run the integration regression tests locally:
 
 ```bash

@@ -1,3 +1,4 @@
+import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
 import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
 
@@ -27,6 +28,9 @@ export type Job = {
   postedAt?: string;
   applyUrl: string;
   description?: string;
+  descriptionSource?: string;
+  pay?: { ranges: PayRange[]; source: string; observedAt: string };
+  sponsorship?: Sponsorship;
 };
 
 export type JobsResponse = {
@@ -95,7 +99,7 @@ function makeJob(
   const city = localCity(location);
   const category = roleCategory(title);
   if (!city || !category || isExplicitlyRemote(input.workplaceType, input.isRemote, location, title) || !input.url) return null;
-  const description = cleanText(input.description).slice(0, 360);
+  const description = cleanText(input.description);
   return {
     id: `${company.board}-${input.id ?? title}`,
     sourceId: postingKey(company.ats, company.board, input.sourceId ?? input.id),
@@ -111,7 +115,9 @@ function makeJob(
     department: cleanText(input.department) || undefined,
     postedAt: input.postedAt,
     applyUrl: input.url,
-    description: description || undefined,
+    description: description.slice(0, 360) || undefined,
+    descriptionSource: description ? input.url : undefined,
+    sponsorship: sponsorshipFromDescription(description),
   };
 }
 
