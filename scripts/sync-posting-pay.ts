@@ -21,6 +21,7 @@ async function sync() {
   }
   const queue = batches.values();
   const rows = new Map<string, Pick<PostingEvidence, "pay" | "equity">>();
+  const withdrawn = new Map<string, NonNullable<PostingEvidence["withdrawn"]>>();
   let checked = 0;
   let descriptions = 0;
   let unavailable = 0;
@@ -41,6 +42,10 @@ async function sync() {
             recordGap(job, "no-exact-employer-response");
             continue;
           }
+          if (result.withdrawn) {
+            withdrawn.set(job.sourceId!, result.withdrawn);
+            continue;
+          }
           checked++;
           if (result.description) descriptions++;
           else recordGap(job, "employer-response-without-description");
@@ -58,9 +63,9 @@ async function sync() {
   if (!rows.size || checked < candidates.size / 2) throw new Error(`Employer coverage too low to replace compensation data (${checked}/${candidates.size})`);
   const payload = Object.fromEntries([...rows.entries()].sort(([a], [b]) => a.localeCompare(b)));
   const lines = Object.entries(payload).map(([id, value]) => `  ${JSON.stringify(id)}: ${JSON.stringify(value)}`);
-  await writeFile(destination + ".tmp", `{\n  "observedAt": ${JSON.stringify(new Date().toISOString())},\n  "roles": {\n${lines.join(",\n")}\n  }\n}\n`);
+  await writeFile(destination + ".tmp", `{\n  "observedAt": ${JSON.stringify(new Date().toISOString())},\n  "roles": {\n${lines.join(",\n")}\n  },\n  "withdrawn": ${JSON.stringify(Object.fromEntries([...withdrawn].sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n}\n`);
   await rename(destination + ".tmp", destination);
-  const audit = { candidates: candidates.size, checked, descriptions, pageDescriptions, compensation: rows.size, unavailable };
+  const audit = { candidates: candidates.size, checked, descriptions, pageDescriptions, compensation: rows.size, withdrawn: withdrawn.size, unavailable };
   if (process.env.BAYTECH_PAY_AUDIT_PATH) {
     await writeFile(process.env.BAYTECH_PAY_AUDIT_PATH, JSON.stringify({ ...audit, missing }, null, 2));
   }

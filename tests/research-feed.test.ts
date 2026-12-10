@@ -1,4 +1,4 @@
-import { projectEmployerPosting, projectPostingMarkup } from "../lib/employer-posting";
+import { projectEmployerPosting, projectPostingMarkup, sourceParts } from "../lib/employer-posting";
 import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -186,4 +186,16 @@ test("only accepts current structured markup for the exact employer role", () =>
   assert.equal(evidence?.pay?.ranges[0].unit, "year");
   assert.equal(projectPostingMarkup(html({ ...markup, url: url.replace("job-a", "job-b") }), role, url, checkedAt), undefined);
   assert.equal(projectPostingMarkup(html({ ...markup, validThrough: "2020-01-01" }), role, url, checkedAt), undefined);
+});
+
+test("uses the employer-published board casing and excludes withdrawn snapshot roles", () => {
+  const snapshot = projectSnapshot(release, research, worksites);
+  const row = snapshot.jobs.get(id)!;
+  assert.equal(sourceParts({ ...row, applyUrl: url.replace("/acme/", "/Acme/") })?.board, "Acme");
+  const withdrawn = { [id]: { observedAt: new Date(now).toISOString() } };
+  const oldStatus = { [id]: { observedAt: new Date(Date.parse(checkedAt) - 1000).toISOString() } };
+  assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", withdrawn).jobs.length, 0);
+  assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", withdrawn).research?.added, 0);
+  assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", oldStatus).jobs.length, 1);
+  assert.equal(mergeResearch([{ ...row, source: "employer" }], new Set(), snapshot, now, "bay", withdrawn).jobs.length, 1);
 });

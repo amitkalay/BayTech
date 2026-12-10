@@ -251,15 +251,18 @@ export async function getJobs(region: Region = "bay"): Promise<JobsResponse> {
   const published = compensationCatalog as {
     observedAt?: string;
     roles?: Record<string, Pick<Job, "pay" | "equity">>;
+    withdrawn?: Record<string, { observedAt: string }>;
   };
   const now = Date.now();
   const observed = Date.parse(published.observedAt ?? "");
-  const disclosures = observed <= now && now - observed < 3 * 86_400_000 ? published.roles : undefined;
+  const recent = observed <= now && now - observed < 3 * 86_400_000;
+  const disclosures = recent ? published.roles : undefined;
+  const withdrawn = recent ? published.withdrawn : undefined;
   const jobs = results.flatMap((result) => result.jobs.map((job) => {
     const disclosure = job.sourceId ? disclosures?.[job.sourceId] : undefined;
     return disclosure ? { ...job, pay: job.pay ?? disclosure.pay, equity: job.equity ?? disclosure.equity } : job;
   }));
-  const merged = mergeResearch(jobs, healthyBoards, snapshot, now, region);
+  const merged = mergeResearch(jobs, healthyBoards, snapshot, now, region, withdrawn);
   if (disclosures) {
     merged.jobs = merged.jobs.map((job) => {
       const disclosure = job.source === "snapshot" && job.sourceId ? disclosures[job.sourceId] : undefined;

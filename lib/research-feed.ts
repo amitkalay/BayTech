@@ -198,7 +198,7 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
   return { reviewedAt, expiresAt: Date.parse(expiry), jobs };
 }
 
-export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot: Snapshot | null, now: number, region: Region = "bay"): Pick<JobsResponse, "jobs" | "research"> {
+export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot: Snapshot | null, now: number, region: Region = "bay", withdrawn?: Record<string, { observedAt: string }>): Pick<JobsResponse, "jobs" | "research"> {
   const jobs = new Map<string, Job>();
   let enriched = 0;
   let added = 0;
@@ -226,6 +226,8 @@ export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot:
   if (snapshot && now < snapshot.expiresAt) {
     for (const [id, job] of snapshot.jobs) {
       if (job.region !== region || jobs.has(id) || healthyBoards.has(id.slice(0, id.lastIndexOf(":")))) continue;
+      const withdrawal = withdrawn?.[id];
+      if (withdrawal && Date.parse(withdrawal.observedAt) >= Date.parse(job.checkedAt ?? "")) continue;
       jobs.set(id, job);
       added++;
     }

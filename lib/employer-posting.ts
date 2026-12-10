@@ -8,6 +8,7 @@ export type PostingEvidence = {
   pay?: Job["pay"];
   equity?: Job["equity"];
   via?: "api" | "posting-page";
+  withdrawn?: { source: string; observedAt: string };
 };
 
 type JsonObject = Record<string, unknown>;
@@ -108,7 +109,18 @@ export function projectEmployerPosting(provider: string, raw: unknown, source: s
 
 export function sourceParts(job: Job) {
   const match = /^(greenhouse|lever|ashby):([a-z0-9_-]{1,120}):([a-z0-9_-]{1,120})$/.exec(job.sourceId ?? "");
-  return match ? { provider: match[1], board: match[2], id: match[3] } : null;
+  if (!match) return null;
+  const [, provider, board, id] = match;
+  try {
+    const url = new URL(job.applyUrl);
+    const name = url.pathname.split("/")[1];
+    const isOfficial = provider === "ashby" ? url.hostname === "jobs.ashbyhq.com" :
+      provider === "lever" && ["jobs.lever.co", "jobs.eu.lever.co"].includes(url.hostname);
+    if (isOfficial && name?.toLowerCase() === board) return { provider, board: name, id };
+  } catch {
+    // Use the validated board identifier when no employer URL is available.
+  }
+  return { provider, board, id };
 }
 
 async function fetchPublished(url: string) {
@@ -170,17 +182,20 @@ export function projectPostingMarkup(html: string, job: Job, source: string, obs
   }
 }
 
-async function readPostingPage(job: Job, parts: NonNullable<ReturnType<typeof sourceParts>>, observedAt: string) {
+async function readPostingPage(job: Job, parts: NonNullable<ReturnType<typeof sourceParts>>, observedAt: string): Promise<PostingEvidence | undefined> {
   const { provider, board, id } = parts;
-  const leverHost = new URL(job.applyUrl).hostname === "jobs.eu.lever.co" ? "jobs.eu.lever.co" : "jobs.lever.co";
+  const applicationUrl = new URL(job.applyUrl);
+  const expectedHost = provider === "ashby" ? "jobs.ashbyhq.com" :
+    applicationUrl.hostname === "jobs.eu.lever.co" ? "jobs.eu.lever.co" : "jobs.lever.co";
   const source = provider === "greenhouse" ? `https://job-boards.greenhouse.io/${board}/jobs/${id}` :
-    provider === "lever" ? `https://${leverHost}/${board}/${id}` : `https://jobs.ashbyhq.com/${board}/${id}`;
+    `https://${expectedHost}/${board}/${id}`;
   const response = await fetch(source, {
     headers: { Accept: "text/html" },
     redirect: "error",
     signal: AbortSignal.timeout(6_000),
     next: { revalidate: 1800 },
   });
+  if (response.status === 404 || response.status === 410) return { withdrawn: { source, observedAt } };
   if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
   const html = await response.text();
   if (html.length > 2_000_000) return;
@@ -207,6 +222,6 @@ export async function readEmployerPosting(job: Job, ashbyBoard?: Map<string, unk
   const primary = raw ? { ...projectEmployerPosting(parts.provider, raw, job.applyUrl, observedAt), via: "api" as const } : undefined;
   if (primary?.description && primary.pay) return primary;
   const fallback = await readPostingPage(job, parts, observedAt).catch(() => undefined);
-  if (!fallback) return primary;
+  if (!fallback || (primary && fallback.withdrawn)) return primary;
   return { ...fallback, description: primary?.description ?? fallback.description, via: primary?.description ? "api" : fallback.via, pay: primary?.pay ?? fallback.pay, equity: primary?.equity ?? fallback.equity };
 }

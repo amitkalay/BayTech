@@ -14,6 +14,7 @@ export async function GET(request: Request) {
     const job = data.jobs.find((role) => (role.sourceId ?? role.id) === id);
     if (!job) return Response.json({ job: null }, { status: 404 });
     const posting = await readEmployerPosting(job).catch(() => undefined);
+    if (job.source === "snapshot" && posting?.withdrawn) return Response.json({ job: null }, { status: 404 });
     return Response.json({ job, posting }, { headers: { "Cache-Control": "no-store" } });
   }
   return Response.json(data, {

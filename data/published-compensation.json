@@ -1761,6 +1761,7 @@
   "lever:goodleap:e5909011-8f57-4a50-a0e2-578e31b6f114": {"pay":{"ranges":[{"min":167400,"max":265200,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/goodleap/e5909011-8f57-4a50-a0e2-578e31b6f114/apply","observedAt":"2026-12-10T19:54:12.733Z"}},
   "lever:gridware:00f8f9b9-cedf-4939-b6d7-68a32f5772bf": {"pay":{"ranges":[{"min":190000,"max":205000,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/gridware/00f8f9b9-cedf-4939-b6d7-68a32f5772bf/apply","observedAt":"2026-12-10T19:54:13.011Z"}},
   "lever:gridware:a6e40015-556a-4379-958e-5855dee85a55": {"pay":{"ranges":[{"min":245000,"max":260000,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/gridware/a6e40015-556a-4379-958e-5855dee85a55/apply","observedAt":"2026-12-10T19:54:13.395Z"}},
+  "lever:hivemapper:69b4f681-d6d5-4ebb-b059-fee83971ea80": {"pay":{"ranges":[{"min":220000,"max":220000,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/Hivemapper/69b4f681-d6d5-4ebb-b059-fee83971ea80/apply","observedAt":"2026-12-10T19:57:43.475Z"}},
   "lever:lumafield:22baab6c-e40c-4d26-9172-8f942449a758": {"pay":{"ranges":[{"min":155000,"max":175000,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/lumafield/22baab6c-e40c-4d26-9172-8f942449a758/apply","observedAt":"2026-12-10T19:54:21.918Z"}},
   "lever:lumafield:3785b6dc-76b6-48ed-9456-cac53a3830a5": {"pay":{"ranges":[{"min":125000,"max":150000,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/lumafield/3785b6dc-76b6-48ed-9456-cac53a3830a5/apply","observedAt":"2026-12-10T19:54:21.919Z"}},
   "lever:mashgin:3621bdb7-757a-4402-8657-7e8c9237235b": {"pay":{"ranges":[{"min":115000,"max":210000,"currency":"USD","unit":"year"}],"source":"https://jobs.lever.co/mashgin/3621bdb7-757a-4402-8657-7e8c9237235b/apply","observedAt":"2026-12-10T19:54:23.027Z"}},
@@ -1790,5 +1791,227 @@
   "lever:wealthfront:91c149ed-18fa-4e72-a3a6-386840aae86e": {"pay":{"ranges":[],"statement":"Estimated annual salary range: $150,000 - $189,000","source":"https://jobs.lever.co/wealthfront/91c149ed-18fa-4e72-a3a6-386840aae86e/apply","observedAt":"2026-12-10T19:54:59.552Z"}},
   "lever:wealthfront:f5a0963a-ca1a-4140-b9e6-dbf6072093fe": {"pay":{"ranges":[],"statement":"Estimated annual salary range: $150,000 - $189,000","source":"https://jobs.lever.co/wealthfront/f5a0963a-ca1a-4140-b9e6-dbf6072093fe/apply","observedAt":"2026-12-10T19:54:59.501Z"}},
   "lever:woven-by-toyota:68d72c7e-e867-45e8-b81b-3315889bea75": {"pay":{"ranges":[],"statement":"base pay for this position ranges from $140,000 - $230,000","source":"https://jobs.lever.co/woven-by-toyota/68d72c7e-e867-45e8-b81b-3315889bea75/apply","observedAt":"2026-12-10T19:55:00.459Z"}}
+  },
+  "withdrawn": {
+  "ashby:allspice:6d5963b2-5c5e-4dec-a998-9e4b15b32195": {
+    "source": "https://jobs.ashbyhq.com/allspice/6d5963b2-5c5e-4dec-a998-9e4b15b32195",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:amplitude:c72bb0c3-b9c7-4536-b33f-6a26e2319fe2": {
+    "source": "https://jobs.ashbyhq.com/amplitude/c72bb0c3-b9c7-4536-b33f-6a26e2319fe2",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:bedrock-robotics:5c2c834d-61f1-4ec9-812b-8665a9f5024d": {
+    "source": "https://jobs.ashbyhq.com/bedrock-robotics/5c2c834d-61f1-4ec9-812b-8665a9f5024d",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:bedrock-robotics:9f499006-5789-4d84-8b11-cff85ee0c25e": {
+    "source": "https://jobs.ashbyhq.com/bedrock-robotics/9f499006-5789-4d84-8b11-cff85ee0c25e",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:256e250e-da46-4f47-b0ff-73a2a3422b48": {
+    "source": "https://jobs.ashbyhq.com/Clera/256e250e-da46-4f47-b0ff-73a2a3422b48",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:41d5f3d4-cf2c-47fe-a648-2b6bb0d803e0": {
+    "source": "https://jobs.ashbyhq.com/Clera/41d5f3d4-cf2c-47fe-a648-2b6bb0d803e0",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:450adff0-f3d1-49dd-9c12-dfa993eece76": {
+    "source": "https://jobs.ashbyhq.com/Clera/450adff0-f3d1-49dd-9c12-dfa993eece76",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:8777ff38-8b4f-4b88-b492-f0e01a2dbf73": {
+    "source": "https://jobs.ashbyhq.com/Clera/8777ff38-8b4f-4b88-b492-f0e01a2dbf73",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:8881a355-f97a-45d2-905a-97c0eb23ea0e": {
+    "source": "https://jobs.ashbyhq.com/Clera/8881a355-f97a-45d2-905a-97c0eb23ea0e",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:a6fd914a-1924-4c36-9f3c-8ec855027674": {
+    "source": "https://jobs.ashbyhq.com/Clera/a6fd914a-1924-4c36-9f3c-8ec855027674",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:c2af1ee0-4bbd-4dd8-9da6-94e345895f0f": {
+    "source": "https://jobs.ashbyhq.com/Clera/c2af1ee0-4bbd-4dd8-9da6-94e345895f0f",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:e2483b2f-8c08-4f80-9048-12914ec42bd8": {
+    "source": "https://jobs.ashbyhq.com/Clera/e2483b2f-8c08-4f80-9048-12914ec42bd8",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:clera:fd535fd3-735c-4339-ad65-864c15229d67": {
+    "source": "https://jobs.ashbyhq.com/Clera/fd535fd3-735c-4339-ad65-864c15229d67",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:commure:39e07152-a3d2-47c0-8c5b-36e8b3a6cdf5": {
+    "source": "https://jobs.ashbyhq.com/Commure/39e07152-a3d2-47c0-8c5b-36e8b3a6cdf5",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:cooper-ai:d80fa622-18b5-43d1-af67-029e0c5a38ec": {
+    "source": "https://jobs.ashbyhq.com/cooper-ai/d80fa622-18b5-43d1-af67-029e0c5a38ec",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:crusoe:2b914d2b-1543-44b7-8393-cd9def4f3c6a": {
+    "source": "https://jobs.ashbyhq.com/Crusoe/2b914d2b-1543-44b7-8393-cd9def4f3c6a",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:crusoe:9d7b0457-5263-46ad-ace8-4551027a01c4": {
+    "source": "https://jobs.ashbyhq.com/Crusoe/9d7b0457-5263-46ad-ace8-4551027a01c4",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:fable:3874003a-e522-47a7-ae09-aa8098615b70": {
+    "source": "https://jobs.ashbyhq.com/fable/3874003a-e522-47a7-ae09-aa8098615b70",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:fable:aa900256-a8c4-4491-9d69-9f36d865ea71": {
+    "source": "https://jobs.ashbyhq.com/fable/aa900256-a8c4-4491-9d69-9f36d865ea71",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:friendliai:372dbe1e-d6e6-4726-ae09-673ec8916d05": {
+    "source": "https://jobs.ashbyhq.com/friendliai/372dbe1e-d6e6-4726-ae09-673ec8916d05",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:gridcare:4fefddae-4c5c-4f0e-8022-cdb56d844014": {
+    "source": "https://jobs.ashbyhq.com/gridcare/4fefddae-4c5c-4f0e-8022-cdb56d844014",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:hockeystack:449b62dd-434d-4f42-b005-cf2bc74dba4d": {
+    "source": "https://jobs.ashbyhq.com/hockeystack/449b62dd-434d-4f42-b005-cf2bc74dba4d",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:ironcladhq:7e921b41-20b7-41b7-9212-af9239b2f3c4": {
+    "source": "https://jobs.ashbyhq.com/ironcladhq/7e921b41-20b7-41b7-9212-af9239b2f3c4",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:mercor:ae344099-3fde-4027-bfde-f953db8b4728": {
+    "source": "https://jobs.ashbyhq.com/mercor/ae344099-3fde-4027-bfde-f953db8b4728",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:middesk:aed2c535-cd58-4920-9618-a0cbbb62851e": {
+    "source": "https://jobs.ashbyhq.com/middesk/aed2c535-cd58-4920-9618-a0cbbb62851e",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:nubank:88148c53-ac05-4472-b58d-729a618108ce": {
+    "source": "https://jobs.ashbyhq.com/nubank/88148c53-ac05-4472-b58d-729a618108ce",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:openai:5ebd5f66-75db-4a96-8d39-babc14f1c582": {
+    "source": "https://jobs.ashbyhq.com/openai/5ebd5f66-75db-4a96-8d39-babc14f1c582",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:openai:74842880-e750-4664-9e2e-83b4c96c5a03": {
+    "source": "https://jobs.ashbyhq.com/openai/74842880-e750-4664-9e2e-83b4c96c5a03",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:people-culture-talent:a2f5e8fe-e25f-4dff-8782-aea9fc9783db": {
+    "source": "https://jobs.ashbyhq.com/people-culture-talent/a2f5e8fe-e25f-4dff-8782-aea9fc9783db",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:people-culture-talent:eaec0e74-061c-4441-a96e-b3beae6aecbb": {
+    "source": "https://jobs.ashbyhq.com/people-culture-talent/eaec0e74-061c-4441-a96e-b3beae6aecbb",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:physicalintelligence:7f8397a4-c3cd-45c6-90c7-13c4481f4699": {
+    "source": "https://jobs.ashbyhq.com/physicalintelligence/7f8397a4-c3cd-45c6-90c7-13c4481f4699",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:regard:6c167e5d-2c03-43f4-98bd-efd0fda5e6e9": {
+    "source": "https://jobs.ashbyhq.com/regard/6c167e5d-2c03-43f4-98bd-efd0fda5e6e9",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:snapmagic:1b3b7db0-975d-41bc-9b9c-a09af8a095c5": {
+    "source": "https://jobs.ashbyhq.com/snapmagic/1b3b7db0-975d-41bc-9b9c-a09af8a095c5",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:snowflake:e47d5736-b86b-4c10-a487-4cc3a012096e": {
+    "source": "https://jobs.ashbyhq.com/snowflake/e47d5736-b86b-4c10-a487-4cc3a012096e",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:sol:826c7afe-1c25-4bb7-bdb3-7efd6f7f76b2": {
+    "source": "https://jobs.ashbyhq.com/sol/826c7afe-1c25-4bb7-bdb3-7efd6f7f76b2",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:sprinter-health:6fba4665-ad16-457b-a409-96e41ef98528": {
+    "source": "https://jobs.ashbyhq.com/sprinter-health/6fba4665-ad16-457b-a409-96e41ef98528",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:town:cc6824f3-a8be-443e-9d78-15acb00e57f0": {
+    "source": "https://jobs.ashbyhq.com/town/cc6824f3-a8be-443e-9d78-15acb00e57f0",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:town:d54d6289-f351-4fe0-99b9-08c4467bd18b": {
+    "source": "https://jobs.ashbyhq.com/town/d54d6289-f351-4fe0-99b9-08c4467bd18b",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:01f7dfd9-ea48-4cd2-850f-2004bbe9bc5d": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/01f7dfd9-ea48-4cd2-850f-2004bbe9bc5d",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:1332cc85-7848-4208-b554-2c4e07193293": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/1332cc85-7848-4208-b554-2c4e07193293",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:1ff6f5d5-0295-4363-ae1f-0e7c806349c7": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/1ff6f5d5-0295-4363-ae1f-0e7c806349c7",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:31aa6727-156f-4a95-a2de-dae934adf42d": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/31aa6727-156f-4a95-a2de-dae934adf42d",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:4299f27c-5748-47f3-afc1-4533db9181cc": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/4299f27c-5748-47f3-afc1-4533db9181cc",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:466537fe-1cab-42ec-b0c2-f8bc38c3fa2d": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/466537fe-1cab-42ec-b0c2-f8bc38c3fa2d",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:58b61fa5-715a-4ac1-8030-c0a9efe807d6": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/58b61fa5-715a-4ac1-8030-c0a9efe807d6",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:88799816-e29e-44b3-bcb8-de59602392eb": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/88799816-e29e-44b3-bcb8-de59602392eb",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:92d29d31-0462-4fc3-b732-8f7a8235b813": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/92d29d31-0462-4fc3-b732-8f7a8235b813",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:9946a98d-29b7-4a4a-8540-c2fad8062f01": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/9946a98d-29b7-4a4a-8540-c2fad8062f01",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:a88ab7c1-d836-444e-bf48-f1c05ac95480": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/a88ab7c1-d836-444e-bf48-f1c05ac95480",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:b78f4e07-6a67-4539-8d5f-7acaf195323a": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/b78f4e07-6a67-4539-8d5f-7acaf195323a",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:c2e11445-8e25-49fa-a2a4-8bfd661d9205": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/c2e11445-8e25-49fa-a2a4-8bfd661d9205",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "ashby:true-talent-solutions-partners:c7edb7f4-31c4-4500-8fa7-17619222e058": {
+    "source": "https://jobs.ashbyhq.com/true-talent-solutions-partners/c7edb7f4-31c4-4500-8fa7-17619222e058",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "lever:drivemode:7610d1e6-74c4-4286-b78f-f0d4a1811834": {
+    "source": "https://jobs.lever.co/drivemode/7610d1e6-74c4-4286-b78f-f0d4a1811834",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "lever:kariusdx:6bce5ea1-ca03-4e7a-a5fd-0ec365971017": {
+    "source": "https://jobs.lever.co/kariusdx/6bce5ea1-ca03-4e7a-a5fd-0ec365971017",
+    "observedAt": "2026-12-10T19:57:43.940Z"
+  },
+  "lever:waabi:98adc020-0aa7-4972-a3be-bd713be72fcc": {
+    "source": "https://jobs.lever.co/waabi/98adc020-0aa7-4972-a3be-bd713be72fcc",
+    "observedAt": "2026-12-10T19:57:43.940Z"
   }
+}
 }
