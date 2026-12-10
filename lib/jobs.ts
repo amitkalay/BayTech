@@ -1,4 +1,4 @@
-import { equityDisclosure, type EquityDisclosure } from "./compensation";
+import { ashbyCompensation, equityDisclosure, type EquityDisclosure } from "./compensation";
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
 import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
@@ -99,6 +99,7 @@ function makeJob(
     department?: string;
     postedAt?: string;
     description?: string;
+    compensation?: unknown;
   },
 ): Job | null {
   const title = cleanText(input.title);
@@ -108,6 +109,7 @@ function makeJob(
   if (!city || !category || !input.url) return null;
   const remote = isExplicitlyRemote(input.workplaceType, input.isRemote, location, title);
   const description = cleanText(input.description);
+  const compensation = ashbyCompensation(input.compensation, input.url, new Date().toISOString());
   return {
     id: `${company.board}-${input.id ?? title}`,
     sourceId: postingKey(company.ats, company.board, input.sourceId ?? input.id),
@@ -128,7 +130,8 @@ function makeJob(
     employerExcerpt: description ? description.slice(0, 900) : undefined,
     postedWorkplace: cleanText(input.workplaceType) || undefined,
     sponsorship: sponsorshipFromDescription(description),
-    equity: equityDisclosure(description, input.url),
+    pay: compensation.pay,
+    equity: compensation.equity ?? equityDisclosure(description, input.url),
   };
 }
 
@@ -162,7 +165,7 @@ async function fetchCompany(company: Company, includeContent = false): Promise<J
       }).filter((job: Job | null): job is Job => Boolean(job));
     }
     if (company.ats === "ashby") {
-      const data = await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${company.board}`);
+      const data = await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${company.board}?includeCompensation=true`);
       if (!Array.isArray(data.jobs)) throw new Error("Invalid employer feed");
       return data.jobs.map((job: Record<string, unknown>) => makeJob(company, {
         id: job.id as string | undefined,
@@ -174,7 +177,8 @@ async function fetchCompany(company: Company, includeContent = false): Promise<J
         url: (job.jobUrl ?? job.applyUrl) as string,
         department: (job.department ?? job.team) as string | undefined,
         postedAt: job.publishedAt as string | undefined,
-        description: (job.descriptionHtml ?? job.description) as string | undefined,
+        description: (job.descriptionPlain ?? job.descriptionHtml ?? job.description) as string | undefined,
+        compensation: job.compensation,
       })).filter((job: Job | null): job is Job => Boolean(job));
     }
     const data = await fetchJson(`https://api.lever.co/v0/postings/${company.board}?mode=json`);

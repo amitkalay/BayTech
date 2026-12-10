@@ -15,3 +15,46 @@ export function equityDisclosure(text: string, source: string): EquityDisclosure
   );
   if (statement) return { text: "Equity offered · grant size undisclosed", source };
 }
+
+type AshbyComponent = {
+  compensationType?: string;
+  currencyCode?: string;
+  interval?: string;
+  minValue?: number | null;
+  maxValue?: number | null;
+};
+
+export function ashbyCompensation(value: unknown, source: string, observedAt: string) {
+  if (!value || typeof value !== "object") return {};
+  const compensation = value as {
+    summaryComponents?: AshbyComponent[];
+    compensationTiers?: { title?: string; components?: AshbyComponent[] }[];
+  };
+  const tiers = Array.isArray(compensation.compensationTiers) && compensation.compensationTiers.length
+    ? compensation.compensationTiers
+    : [{ components: compensation.summaryComponents }];
+  const ranges = [];
+  const equityTerms = new Set<string>();
+  for (const tier of tiers) {
+    if (!Array.isArray(tier?.components)) continue;
+    const label = typeof tier.title === "string" ? tier.title.trim().slice(0, 100) : "";
+    for (const component of tier.components) {
+      if (!component) continue;
+      const { minValue: min, maxValue: max } = component;
+      const validRange = typeof min === "number" && typeof max === "number" && Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min;
+      if (component.compensationType === "Salary" && component.currencyCode === "USD" && component.interval === "1 YEAR" && validRange && min > 0) {
+        ranges.push({ min, max, label: label ? `Base salary · ${label}` : "Base salary" });
+      }
+      if (component.compensationType === "EquityPercentage") {
+        const term = validRange && max > 0 && max <= 100
+          ? min === max ? `${min}%` : `${min}%–${max}%`
+          : "Equity offered · grant size undisclosed";
+        equityTerms.add(label ? `${term} (${label})` : term);
+      }
+    }
+  }
+  return {
+    pay: ranges.length ? { ranges, source, observedAt } : undefined,
+    equity: equityTerms.size ? { text: [...equityTerms].join(" · "), source } : undefined,
+  };
+}

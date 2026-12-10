@@ -11,7 +11,7 @@ export default function RoleCompensation({ job }: { job: Job }) {
         <dt>Base salary range</dt>
         <dd>{pay && baseRanges?.length ? (
           <a href={pay.source} target="_blank" rel="noreferrer">
-            {baseRanges.map((range) => <span key={`${range.min}:${range.max}:${range.label}`}>{formatPayRange(range)}</span>)}
+            {baseRanges.map((range) => <span key={`${range.min}:${range.max}:${range.label}`}>{formatPayRange({ ...range, label: /^base salary$/i.test(range.label ?? "") ? undefined : range.label })}</span>)}
           </a>
         ) : "Undisclosed"}</dd>
       </div>

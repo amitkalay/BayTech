@@ -1,4 +1,4 @@
-import { equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
+import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { matchesPostingEvidence, postingDetails, sponsorshipFromDescription } from "../lib/job-view";
@@ -119,4 +119,14 @@ test("base salary stays separate from total compensation and equity stays source
   const row = snapshot.jobs.get(id)!;
   assert.equal(row.equity?.source, url);
   assert.equal(row.pay?.ranges.filter((range) => isBaseSalaryLabel(range.label)).length, 1);
+});
+
+test("reads separate structured salary and equity tiers from an employer board", () => {
+  const { pay, equity } = ashbyCompensation({ compensationTiers: [{ title: "San Francisco", components: [
+    { compensationType: "Salary", currencyCode: "USD", interval: "1 YEAR", minValue: 150_000, maxValue: 200_000 },
+    { compensationType: "Bonus", currencyCode: "USD", interval: "1 YEAR", minValue: 10_000, maxValue: 25_000 },
+    { compensationType: "EquityPercentage", minValue: 0.1, maxValue: 0.25 },
+  ] }] }, url, checkedAt);
+  assert.deepEqual(pay?.ranges, [{ min: 150_000, max: 200_000, label: "Base salary · San Francisco" }]);
+  assert.deepEqual(equity, { text: "0.1%–0.25% (San Francisco)", source: url });
 });
