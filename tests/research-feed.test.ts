@@ -106,7 +106,7 @@ test("base salary stays separate from total compensation and equity stays source
   assert.equal(isBaseSalaryLabel("Includes Base + Bonus"), false);
   assert.equal(isBaseSalaryLabel(undefined), false);
   assert.deepEqual(equityDisclosure("Equity: 0.1%–0.2%", url), { text: "0.1%–0.2%", source: url });
-  assert.equal(equityDisclosure("This role is eligible for equity.", url)?.source, url);
+  assert.deepEqual(equityDisclosure("This role is eligible for equity.", url), { text: "Equity offered", source: url });
   assert.equal(equityDisclosure("Not eligible for equity.", url), undefined);
   assert.equal(equityDisclosure("Salary excludes equity.", url), undefined);
   const evidence = {
@@ -129,4 +129,6 @@ test("reads separate structured salary and equity tiers from an employer board",
   ] }] }, url, checkedAt);
   assert.deepEqual(pay?.ranges, [{ min: 150_000, max: 200_000, label: "Base salary · San Francisco" }]);
   assert.deepEqual(equity, { text: "0.1%–0.25% (San Francisco)", source: url });
+  const offered = ashbyCompensation({ summaryComponents: [{ compensationType: "EquityPercentage" }] }, url, checkedAt);
+  assert.deepEqual(offered.equity, { text: "Equity offered", source: url });
 });

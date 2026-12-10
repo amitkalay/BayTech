@@ -13,7 +13,7 @@ export function equityDisclosure(text: string, source: string): EquityDisclosure
   const statement = text.split(/(?<=[.!?])\s+/).find((line) =>
     offered.test(line) && !/\b(?:no|not|never|may|might|excluding|without)\b/i.test(line) && !line.includes("?"),
   );
-  if (statement) return { text: "Equity offered · grant size undisclosed", source };
+  if (statement) return { text: "Equity offered", source };
 }
 
 type AshbyComponent = {
@@ -48,7 +48,7 @@ export function ashbyCompensation(value: unknown, source: string, observedAt: st
       if (component.compensationType === "EquityPercentage") {
         const term = validRange && max > 0 && max <= 100
           ? min === max ? `${min}%` : `${min}%–${max}%`
-          : "Equity offered · grant size undisclosed";
+          : "Equity offered";
         equityTerms.add(label ? `${term} (${label})` : term);
       }
     }
