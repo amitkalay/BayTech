@@ -5,11 +5,11 @@ const deploymentUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(deploymentUrl),
-  title: "BayTech — Bay Area engineering jobs, mapped to the office",
-  description: "Find the best Bay Area engineering jobs with employer-published pay and real office context.",
+  title: "BayTech — The best engineering jobs, mapped",
+  description: "Find the best engineering jobs with employer-published pay and real office context.",
   applicationName: "BayTech",
   openGraph: {
-    title: "BayTech — Bay Area engineering jobs, mapped to the office",
+    title: "BayTech — The best engineering jobs, mapped",
     description: "The best engineering jobs, mapped with employer-published pay and real office context.",
     siteName: "BayTech",
     url: "/",
