@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import RoleCompensation from "@/components/role-compensation";
+import { isBaseSalaryLabel } from "@/lib/compensation";
 import { formatPayRange } from "@/lib/job-view";
 import type { Job, JobsResponse } from "@/lib/jobs";
 
@@ -26,6 +28,7 @@ function RoleDetails() {
   }, [id]);
 
   const job = result?.id === id ? result?.job : undefined;
+  const otherPay = job?.pay?.ranges.filter((range) => !isBaseSalaryLabel(range.label));
   const title = !id ? "Choose a role" : result?.id !== id ? "Loading role…" :
     result.failed ? "Listings are temporarily unavailable" : "This posting is no longer in the current listings";
 
@@ -36,6 +39,7 @@ function RoleDetails() {
         <header>
           <p>{job.company}</p>
           <h1>{job.title}</h1>
+          <RoleCompensation job={job} />
           <a className="role-detail-apply" href={job.applyUrl} target="_blank" rel="noreferrer">View employer posting ↗</a>
         </header>
         <h2>From the job posting</h2>
@@ -43,7 +47,7 @@ function RoleDetails() {
           <div><dt>Listed location</dt><dd>{job.location}</dd></div>
           {job.department && <div><dt>Team or department</dt><dd>{job.department}</dd></div>}
           {job.postedWorkplace && <div><dt>Work arrangement</dt><dd>{job.postedWorkplace}</dd></div>}
-          {job.pay && <div><dt>Published salary</dt><dd><ul>{job.pay.ranges.map((range, index) => <li key={index}>{formatPayRange(range)}</li>)}</ul><a href={job.pay.source} target="_blank" rel="noreferrer">Salary source ↗</a></dd></div>}
+          {job.pay && otherPay?.length ? <div><dt>Published pay range</dt><dd><ul>{otherPay.map((range, index) => <li key={index}>{formatPayRange(range)}</li>)}</ul><a href={job.pay.source} target="_blank" rel="noreferrer">Pay source ↗</a></dd></div> : null}
           {job.sponsorship && <div><dt>Visa sponsorship</dt><dd>{job.sponsorship.text}</dd></div>}
         </dl>
         {job.employerExcerpt && <section><h2>Description excerpt</h2><p>{job.employerExcerpt}</p></section>}

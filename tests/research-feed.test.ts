@@ -1,3 +1,4 @@
+import { equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { matchesPostingEvidence, postingDetails, sponsorshipFromDescription } from "../lib/job-view";
@@ -97,4 +98,25 @@ test("offers an explicitly listed remote option without inferring it from a flag
   const item = { ...opening, location: "San Francisco, CA; United States Remote", remoteListed: true };
   const snapshot = projectSnapshot({ ...release, items: [item] }, research, worksites);
   assert.equal(snapshot.jobs.get(id)?.workMode, "Remote option listed");
+});
+
+test("base salary stays separate from total compensation and equity stays source backed", () => {
+  assert.equal(isBaseSalaryLabel("Estimated base salary, not including equity value"), true);
+  assert.equal(isBaseSalaryLabel("Base Salary and Bonus"), false);
+  assert.equal(isBaseSalaryLabel("Includes Base + Bonus"), false);
+  assert.equal(isBaseSalaryLabel(undefined), false);
+  assert.deepEqual(equityDisclosure("Equity: 0.1%–0.2%", url), { text: "0.1%–0.2%", source: url });
+  assert.equal(equityDisclosure("This role is eligible for equity.", url)?.source, url);
+  assert.equal(equityDisclosure("Not eligible for equity.", url), undefined);
+  assert.equal(equityDisclosure("Salary excludes equity.", url), undefined);
+  const evidence = {
+    ...research,
+    roles: { [id]: { listingDetails: { source: url, observedAt: checkedAt,
+      pay: [{ min: 150_000, max: 180_000, unit: "year", currency: "USD", label: "Base Salary. This role is eligible for equity." }],
+    } } },
+  };
+  const snapshot = projectSnapshot(release, evidence, worksites);
+  const row = snapshot.jobs.get(id)!;
+  assert.equal(row.equity?.source, url);
+  assert.equal(row.pay?.ranges.filter((range) => isBaseSalaryLabel(range.label)).length, 1);
 });

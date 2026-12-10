@@ -1,3 +1,4 @@
+import { equityDisclosure } from "./compensation";
 import { createHash } from "node:crypto";
 import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
 import type { Job, JobsResponse } from "./jobs";
@@ -169,6 +170,8 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       ? brief.responsibilities.slice(0, 2).map((item) => string(item)).filter(Boolean).join(" ")
       : undefined;
     const description = descriptionSource ? responsibilities || detail?.responsibility : undefined;
+    const pay = annualPay(role?.listingDetails);
+    const equity = pay?.ranges.map((range) => range.label && equityDisclosure(range.label, pay.source)).find(Boolean) || undefined;
     jobs.set(id, {
       id,
       sourceId: id,
@@ -186,7 +189,8 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       applyUrl,
       description,
       descriptionSource: description ? descriptionSource : undefined,
-      pay: annualPay(role?.listingDetails),
+      pay,
+      equity,
       research: detail,
     });
   }
@@ -212,6 +216,7 @@ export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot:
       description: job.description ?? currentMatch?.description,
       descriptionSource: job.descriptionSource ?? currentMatch?.descriptionSource,
       pay: job.pay ?? currentMatch?.pay,
+      equity: job.equity ?? currentMatch?.equity,
       research,
     } : job);
   }

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import MapLoader from "@/components/map-loader";
+import RoleCompensation from "@/components/role-compensation";
 import type { Job, JobsResponse } from "@/lib/jobs";
 import { cities } from "@/lib/job-rules";
 import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
@@ -83,6 +84,7 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
           <span className="posted-time"><Clock3 size={12} strokeWidth={1.8} />{job.checkedAt ? `Snapshot · ${dateLabel.format(new Date(job.checkedAt))}` : timeAgo(job.postedAt)}</span>
         </div>
         <h3>{job.title}</h3>
+        <RoleCompensation job={job} />
         <div className="job-meta">
           <span><MapPin size={13} />{job.city}</span>
           <span className="meta-divider" />

@@ -1,3 +1,4 @@
+import { equityDisclosure, type EquityDisclosure } from "./compensation";
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
 import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
@@ -34,6 +35,7 @@ export type Job = {
   postedWorkplace?: string;
   pay?: { ranges: PayRange[]; source: string; observedAt: string };
   sponsorship?: Sponsorship;
+  equity?: EquityDisclosure;
 };
 
 export type JobsResponse = {
@@ -126,6 +128,7 @@ function makeJob(
     employerExcerpt: description ? description.slice(0, 900) : undefined,
     postedWorkplace: cleanText(input.workplaceType) || undefined,
     sponsorship: sponsorshipFromDescription(description),
+    equity: equityDisclosure(description, input.url),
   };
 }
 
