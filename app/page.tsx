@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
@@ -29,6 +29,14 @@ type RoleFilter = "all" | "Software engineering" | "Forward deployed";
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
+const skillCatalog = [
+  ["TypeScript", /\btypescript\b/i], ["JavaScript", /\bjavascript\b/i], ["React", /\breact(?:\.js)?\b/i],
+  ["Next.js", /\bnext\.?js\b/i], ["Python", /\bpython\b/i], ["Rust", /\brust\b/i], ["Java", /\bjava\b/i],
+  ["Kotlin", /\bkotlin\b/i], ["Swift", /\bswift\b/i], ["C++", /\bc\+\+\b/i], ["Node.js", /\bnode\.?js\b/i],
+  ["AWS", /\baws\b/i], ["GCP", /\bgcp\b/i], ["Kubernetes", /\bkubernetes\b/i], ["Docker", /\bdocker\b/i],
+  ["Terraform", /\bterraform\b/i], ["SQL", /\bsql\b/i], ["PostgreSQL", /\bpostgres(?:ql)?\b/i],
+  ["GraphQL", /\bgraphql\b/i], ["Machine learning", /\bmachine learning\b|\bml\b/i], ["LLMs", /\bllms?\b/i],
+] as const;
 
 function timeAgo(value?: string) {
   if (!value) return "Date unlisted";
@@ -43,6 +51,21 @@ function timeAgo(value?: string) {
 
 function initials(company: string) {
   return company.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function roleHref(job: Job) {
+  return `/role?id=${encodeURIComponent(job.sourceId ?? job.id)}${job.region === "portland" ? "&region=portland" : ""}`;
+}
+
+function topSkills(job: Job) {
+  const title = `${job.title} ${job.department ?? ""}`;
+  const details = `${job.employerExcerpt ?? ""} ${job.description ?? ""}`;
+  return skillCatalog.flatMap(([label, pattern], order) => {
+    const titleMatch = title.search(pattern);
+    const detailMatch = details.search(pattern);
+    if (titleMatch < 0 && detailMatch < 0) return [];
+    return [{ label, rank: titleMatch >= 0 ? titleMatch : 10_000 + detailMatch, order }];
+  }).sort((a, b) => a.rank - b.rank || a.order - b.order).slice(0, 3).map(({ label }) => label);
 }
 
 function ResearchDetails({ research }: { research: NonNullable<Job["research"]> }) {
@@ -63,20 +86,16 @@ function ResearchDetails({ research }: { research: NonNullable<Job["research"]> 
   );
 }
 
-function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelect: () => void }) {
+function JobCard({ job, active }: { job: Job; active: boolean }) {
+  const router = useRouter();
   const { description, salary, sponsorship } = postingDetails(job);
+  const skills = topSkills(job);
+  const href = roleHref(job);
   return (
     <article
       id={`job-${encodeURIComponent(job.id)}`}
       className={`job-card ${active ? "job-card-active" : ""}`}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
-      tabIndex={0}
+      onClick={() => router.push(href)}
     >
       <div className="company-mark" aria-hidden="true">{initials(job.company)}</div>
       <div className="job-card-body">
@@ -100,7 +119,8 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
         </details>}
         {job.research && <ResearchDetails research={job.research} />}
         <div className="job-card-footer">
-          <Link href={`/role?id=${encodeURIComponent(job.sourceId ?? job.id)}${job.region === "portland" ? "&region=portland" : ""}`} onClick={(event) => event.stopPropagation()} className="apply-link">
+          {skills.length > 0 && <div className="job-skills" aria-label={`Top skills: ${skills.join(", ")}`}>{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
+          <Link href={href} onClick={(event) => event.stopPropagation()} className="apply-link">
             Role details <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -284,7 +304,7 @@ function HomeResults({ region }: { region: Region }) {
               </label>
             </div>}
             <div className="listing-toolbar">
-              <div className="results-count">{data ? <><strong>{filteredJobs.length.toLocaleString()}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? (region === "portland" ? "Portland area" : "San Francisco + Peninsula")}`}</span></> : "Loading live listings"}</div>
+              <div className="results-count">{data ? <><strong>{filteredJobs.length.toLocaleString()}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? (region === "portland" ? "Portland area" : "San Francisco + Peninsula")}`}</span></> : <span className="loading-label">Loading roles…</span>}</div>
               <div className="toolbar-actions">
                 <button className={filtersOpen ? "filter-button active" : "filter-button"} type="button" onClick={() => setFiltersOpen((value) => !value)} aria-expanded={filtersOpen}><SlidersHorizontal size={14} /> Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}</button>
                 <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Recent" : "A–Z"}</button>
@@ -295,7 +315,7 @@ function HomeResults({ region }: { region: Region }) {
             <div className="job-list">
               {!data && !loadError && <><JobSkeleton /><JobSkeleton /><JobSkeleton /></>}
               {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity(allCities); setRole("all"); setSalary("any"); setSponsorship("any"); setWorkMode(officeMode); }}>Clear all filters</button></div>}
-              {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
+              {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} />)}
               {visibleCount < filteredJobs.length && <button className="load-more-jobs" type="button" onClick={() => setVisibleCount((count) => count + 48)}>Show more roles</button>}
             </div>
             {data && <div className="list-footer"><span><i className="footer-live-dot" /> {data.sources.healthy} of {data.sources.total} live boards{data.research && <> · {data.research.enriched} researched · {data.research.added} snapshot roles</>}</span><a href="#top">Back to top <ArrowRight size={13} /></a></div>}
