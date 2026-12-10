@@ -305,7 +305,7 @@ function HomeResults({ region }: { region: Region }) {
         <div className="eyebrow"><Sparkles size={13} /> Employer-direct · Curated daily</div>
         <div className="intro-row">
           <div>
-            <h1>The best {heroRegion}<br /><span>engineering jobs, mapped.</span></h1>
+            <h1>The best {heroRegion}<br /><span>engineering jobs</span></h1>
             <p className="intro-copy">Verified openings, employer-published pay, and a clear view of where the work actually happens.</p>
           </div>
           <div className="intro-note"><strong>{data ? data.jobs.length.toLocaleString() : "—"}</strong><span>current opportunities<br />across {regionLabel}</span></div>
