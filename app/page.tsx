@@ -11,8 +11,6 @@ import {
   Check,
   ChevronDown,
   Clock3,
-  Code2,
-  Compass,
   List,
   Map,
   MapPin,
@@ -102,9 +100,6 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
         </details>}
         {job.research && <ResearchDetails research={job.research} />}
         <div className="job-card-footer">
-          <span className={`role-pill ${job.category === "Forward deployed" ? "role-pill-fde" : ""}`}>
-            {job.category === "Forward deployed" ? <Compass size={12} /> : <Code2 size={12} />}{job.category}
-          </span>
           <Link href={`/role?id=${encodeURIComponent(job.sourceId ?? job.id)}${job.region === "portland" ? "&region=portland" : ""}`} onClick={(event) => event.stopPropagation()} className="apply-link">
             Role details <ArrowUpRight size={14} />
           </Link>
