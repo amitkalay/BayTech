@@ -29,9 +29,17 @@ To run the integration regression tests locally:
 
 ```bash
 test_dir=$(mktemp -d)
-npx tsc node_modules/next/types/global.d.ts tests/research-feed.test.ts --strict --esModuleInterop --target es2022 --module commonjs --skipLibCheck --outDir "$test_dir"
-node --test "$test_dir/tests/research-feed.test.js"
+npx tsc node_modules/next/types/global.d.ts tests/research-feed.test.ts --strict --esModuleInterop --target es2022 --module commonjs --resolveJsonModule --skipLibCheck --outDir "$test_dir"
+NODE_PATH="$PWD/node_modules" node --test "$test_dir/tests/research-feed.test.js"
 ```
+
+## Portland and employer postings
+
+Use `/?region=portland` to browse Portland-area roles. The default URL and the location menu expose Bay Area locations. The region parameter scopes the feed, the detail lookup, and the map.
+
+Role pages request the original posting by its exact public ATS ID from [Greenhouse](https://developers.greenhouse.io/job-board.html), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) or [Lever](https://github.com/lever/postings-api). The API only looks up roles present in the selected feed. It returns the employer’s description as plain text, preserving wording and paragraph breaks. If the employer feed omits the description, the role page links to the original posting and uses a live employer excerpt where available.
+
+Salary and equity appear on the first card render if the employer published them. `npm run sync:pay` refreshes the bundled pay projection from the current postings, without copying entire descriptions into the feed. The projection expires after three days. Current data on the role page comes directly from the employer. The annual USD filter uses annual USD ranges, while cards can also show other published periods and currencies. Employer postings own compensation and description details. The bundled projection is a time-limited cache.
 
 ## Map
 

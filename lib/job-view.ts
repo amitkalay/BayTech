@@ -1,16 +1,16 @@
 import type { Job } from "./jobs";
 
-export type PayRange = { min: number; max: number; label?: string };
+export type PayRange = { min: number; max: number; label?: string; currency?: string; unit?: "year" | "hour" | "unspecified" };
 export type Sponsorship = { status: "available" | "unavailable"; text: string };
 export type SalaryFilter = "any" | "posted" | number;
 export type SponsorshipFilter = "any" | Sponsorship["status"];
 
-const annualDollars = new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", maximumFractionDigits: 0,
-});
-
 export function formatPayRange(range: PayRange) {
-  const amount = `${annualDollars.format(range.min)}–${annualDollars.format(range.max)} USD/year`;
+  const currency = range.currency ?? "USD";
+  const cadence = range.unit === "hour" ? "/hour" : range.unit === "unspecified" ? "" : "/year";
+  const formatter = new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 });
+  const bounds = range.min === range.max ? formatter.format(range.min) : `${formatter.format(range.min)}–${formatter.format(range.max)}`;
+  const amount = `${bounds} ${currency}${cadence}`;
   return range.label ? `${amount} (${range.label})` : amount;
 }
 
@@ -28,7 +28,7 @@ export function postingDetails(job: Job) {
 }
 
 export function matchesPostingEvidence(job: Job, salary: SalaryFilter, sponsorship: SponsorshipFilter) {
-  const ranges = job.pay?.ranges ?? [];
+  const ranges = (job.pay?.ranges ?? []).filter((range) => (range.currency ?? "USD") === "USD" && (range.unit ?? "year") === "year");
   if (sponsorship !== "any" && job.sponsorship?.status !== sponsorship) return false;
   if (salary === "any") return true;
   if (salary === "posted") return ranges.length > 0;

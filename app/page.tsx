@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -23,11 +24,10 @@ import {
 import MapLoader from "@/components/map-loader";
 import RoleCompensation from "@/components/role-compensation";
 import type { Job, JobsResponse } from "@/lib/jobs";
-import { cities } from "@/lib/job-rules";
+import { regions, requestedRegion, workModeFor, type Region } from "@/lib/job-rules";
 import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
-const cityOptions = ["All Bay Area", ...cities.map(({ name }) => name)];
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
@@ -105,7 +105,7 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
           <span className={`role-pill ${job.category === "Forward deployed" ? "role-pill-fde" : ""}`}>
             {job.category === "Forward deployed" ? <Compass size={12} /> : <Code2 size={12} />}{job.category}
           </span>
-          <Link href={`/role?id=${encodeURIComponent(job.sourceId ?? job.id)}`} onClick={(event) => event.stopPropagation()} className="apply-link">
+          <Link href={`/role?id=${encodeURIComponent(job.sourceId ?? job.id)}${job.region === "portland" ? "&region=portland" : ""}`} onClick={(event) => event.stopPropagation()} className="apply-link">
             Role details <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -119,6 +119,19 @@ function JobSkeleton() {
 }
 
 export default function Home() {
+  return <Suspense fallback={<HomeResults region="bay" />}><RegionResults /></Suspense>;
+}
+
+function RegionResults() {
+  const region = requestedRegion(useSearchParams().get("region"));
+  return <HomeResults key={region} region={region} />;
+}
+
+function HomeResults({ region }: { region: Region }) {
+  const area = regions[region].name;
+  const allCities = `All ${area}`;
+  const officeMode = workModeFor(region, false);
+  const cityOptions = [allCities, ...regions[region].cities.map(({ name }) => name)];
   const [data, setData] = useState<JobsResponse | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
@@ -126,7 +139,7 @@ export default function Home() {
   const [city, setCity] = useState<string | null>(null);
   const [activeCity, setActiveCity] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
-  const [workMode, setWorkMode] = useState<Job["workMode"]>("Bay Area office");
+  const [workMode, setWorkMode] = useState<Job["workMode"]>(officeMode);
   const [salary, setSalary] = useState<SalaryFilter>("any");
   const [sponsorship, setSponsorship] = useState<SponsorshipFilter>("any");
   const [sortRecent, setSortRecent] = useState(true);
@@ -143,7 +156,7 @@ export default function Home() {
 
   useEffect(() => {
     let mounted = true;
-    fetch("/api/jobs", { cache: "no-store" })
+    fetch(`/api/jobs?region=${region}`, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Jobs endpoint unavailable");
         return response.json() as Promise<JobsResponse>;
@@ -151,7 +164,7 @@ export default function Home() {
       .then((result) => { if (mounted) setData(result); })
       .catch(() => { if (mounted) setLoadError(true); });
     return () => { mounted = false; };
-  }, []);
+  }, [region]);
 
   const filteredJobs = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -174,10 +187,10 @@ export default function Home() {
   const fdeCount = data?.jobs.filter((job) => job.category === "Forward deployed").length ?? 0;
   const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
   const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
-  const selectedCityLabel = city ?? "All Bay Area";
+  const selectedCityLabel = city ?? allCities;
 
   function chooseCity(value: string) {
-    const nextCity = value === "All Bay Area" ? null : value;
+    const nextCity = value === allCities ? null : value;
     setCity(nextCity);
     setActiveCity(nextCity);
     setCityMenuOpen(false);
@@ -190,7 +203,7 @@ export default function Home() {
           <span className="brand-icon"><span /><span /><span /><span /></span>
           <span className="brand-word">baytech<span className="brand-dot">.</span></span>
           <span className="brand-divider" />
-          <span className="brand-descriptor">THE BAY AREA JOB MAP</span>
+          <span className="brand-descriptor">{region === "portland" ? "PORTLAND AREA TECH JOBS" : "BAY AREA TECH JOBS"}</span>
         </a>
         <div className="header-right">
           <span className="live-indicator"><i /> Company career listings</span>
@@ -203,7 +216,7 @@ export default function Home() {
         <div className="intro-row">
           <div>
             <h1>Make your next move<br /><span>closer to home.</span></h1>
-            <p className="intro-copy">Find software engineering and forward deployed roles across San Francisco and the Peninsula.</p>
+            <p className="intro-copy">Find software engineering and forward deployed roles across {region === "portland" ? "Portland and nearby cities" : "San Francisco and the Peninsula"}.</p>
           </div>
           <div className="intro-note"><span className="note-line" /><span>Local roles, mapped<br />from the source.</span></div>
         </div>
@@ -227,7 +240,7 @@ export default function Home() {
         <div className="results-panel">
           <div className="results-topline">
             <div><span className="section-kicker">THE OPEN ROLE INDEX</span><h2>Find your fit<span className="title-period">.</span></h2></div>
-            {workMode === "Bay Area office" && (
+            {workMode === officeMode && (
               <button className="results-view-button" type="button" onClick={() => setView(view === "list" ? "map" : "list")}>
                 {view === "list" ? <><Map size={16} aria-hidden="true" />See map</> : <><List size={16} aria-hidden="true" />See list</>}
                 </button>
@@ -241,12 +254,12 @@ export default function Home() {
             <div className="posting-filters">
               <label>Work location
                 <select value={workMode} onChange={(event) => {
-                  const nextWorkMode = event.target.value === "Remote option listed" ? "Remote option listed" : "Bay Area office";
+                  const nextWorkMode = event.target.value === "Remote option listed" ? "Remote option listed" : officeMode;
                   setWorkMode(nextWorkMode);
                   if (nextWorkMode === "Remote option listed") setView("list");
-                  chooseCity("All Bay Area");
+                  chooseCity(allCities);
                 }}>
-                  <option>Bay Area office</option>
+                  <option>{officeMode}</option>
                   <option>Remote option listed</option>
                 </select>
               </label>
@@ -269,14 +282,14 @@ export default function Home() {
               </label>
             </div>
             <div className="listing-toolbar">
-              <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? "San Francisco + Peninsula"}`}</span></> : "Loading live listings"}</div>
+              <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? (region === "portland" ? "Portland area" : "San Francisco + Peninsula")}`}</span></> : "Loading live listings"}</div>
               <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Most recent" : "Company A–Z"}</button>
             </div>
             {(loadError || (data?.sources.healthy === 0 && data.jobs.length === 0)) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
             {view === "list" ? <>
             <div className="job-list">
               {!data && !loadError && <><JobSkeleton /><JobSkeleton /><JobSkeleton /></>}
-              {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity("All Bay Area"); setRole("all"); setSalary("any"); setSponsorship("any"); setWorkMode("Bay Area office"); }}>Clear all filters</button></div>}
+              {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity(allCities); setRole("all"); setSalary("any"); setSponsorship("any"); setWorkMode(officeMode); }}>Clear all filters</button></div>}
               {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
               {visibleCount < filteredJobs.length && <button className="load-more-jobs" type="button" onClick={() => setVisibleCount((count) => count + 48)}>Show more roles</button>}
             </div>
@@ -285,6 +298,7 @@ export default function Home() {
             <div className="map-panel" role="region" aria-label="Map of jobs">
               <div className="map-frame">
                 {data ? <MapLoader
+                  region={region}
                   jobs={filteredJobs}
                   activeCity={activeCity}
                   selectedJob={selectedJob}
@@ -294,7 +308,7 @@ export default function Home() {
                     setSelectedJob(id);
                     setView("list");
                   }}
-                /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the Bay Area map"}</div>}
+                /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the map"}</div>}
               </div>
               <div className="map-caption">
                 <span><MapPin size={13} /> {groupsLabel(filteredJobs)}</span>

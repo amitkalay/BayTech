@@ -1,3 +1,4 @@
+import { projectEmployerPosting } from "../lib/employer-posting";
 import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -131,4 +132,33 @@ test("reads separate structured salary and equity tiers from an employer board",
   assert.deepEqual(equity, { text: "0.1%–0.25% (San Francisco)", source: url });
   const offered = ashbyCompensation({ summaryComponents: [{ compensationType: "EquityPercentage" }] }, url, checkedAt);
   assert.deepEqual(offered.equity, { text: "Equity offered", source: url });
+});
+
+test("keeps Portland listings behind the Portland feed request", () => {
+  const portland = { ...opening, location: "Hillsboro, OR", offices: [{ city: "Hillsboro", region: "portland" }] };
+  const snapshot = projectSnapshot({ ...release, items: [portland] }, research, worksites, "portland");
+  assert.equal(mergeResearch([], new Set(), snapshot, now).jobs.length, 0);
+  const [role] = mergeResearch([], new Set(), snapshot, now, "portland").jobs;
+  assert.equal(role.city, "Hillsboro");
+  assert.equal(role.workMode, "Portland office");
+});
+
+test("preserves employer wording and the explicitly hourly cadence", () => {
+  const evidence = projectEmployerPosting("greenhouse", {
+    content: "&lt;h2&gt;What you’ll do&lt;/h2&gt;&lt;p&gt;Build &amp; ship software.&lt;/p&gt;&lt;p&gt;Review your work.&lt;/p&gt;",
+    pay_input_ranges: [{ min_cents: 6000, max_cents: 7000, currency_type: "USD", title: "Hourly pay" }],
+  }, url, checkedAt);
+  assert.match(evidence.description ?? "", /What you’ll do\s+Build & ship software\.\s+Review your work\./);
+  assert.deepEqual(evidence.pay?.ranges, [{ min: 60, max: 70, currency: "USD", unit: "hour", label: "Hourly pay" }]);
+  const row = projectSnapshot(release, research, worksites).jobs.get(id)!;
+  assert.equal(matchesPostingEvidence({ ...row, pay: evidence.pay }, "posted", "any"), false);
+});
+
+test("includes Lever requirements and closing text in the original order", () => {
+  const evidence = projectEmployerPosting("lever", {
+    descriptionPlain: "Build software.",
+    lists: [{ text: "Requirements", content: "<li>Review code.</li>" }],
+    additionalPlain: "Apply online.",
+  }, url, checkedAt);
+  assert.match(evidence.description ?? "", /Build software\.\s+Requirements[\s\S]*Review code\.\s+Apply online\./);
 });
