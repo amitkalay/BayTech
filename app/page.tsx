@@ -189,7 +189,7 @@ function HomeResults({ region }: { region: Region }) {
   const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
   const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
   const selectedCityLabel = city ?? allCities;
-  const activeFilterCount = Number(workMode !== officeMode) + Number(salary !== "any") + Number(sponsorship !== "any");
+  const activeFilterCount = Number(role !== "all") + Number(workMode !== officeMode) + Number(salary !== "any") + Number(sponsorship !== "any");
   const regionLabel = region === "portland" ? "Portland area" : "Bay Area";
 
   function chooseCity(value: string) {
@@ -249,12 +249,14 @@ function HomeResults({ region }: { region: Region }) {
                 </button>
               )}
             </div>
-            <div className="role-tabs" role="tablist" aria-label="Filter by role type">
-              <button className={role === "all" ? "role-tab selected" : "role-tab"} onClick={() => setRole("all")} type="button" role="tab" aria-selected={role === "all"}>All roles <span>{data ? data.jobs.length : "—"}</span></button>
-              <button className={role === "Software engineering" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Software engineering")} type="button" role="tab" aria-selected={role === "Software engineering"}>Software engineering <span>{data ? softwareCount : "—"}</span></button>
-              <button className={role === "Forward deployed" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Forward deployed")} type="button" role="tab" aria-selected={role === "Forward deployed"}>Forward deployed <span>{data ? fdeCount : "—"}</span></button>
-            </div>
             {filtersOpen && <div className="posting-filters">
+              <label>Role type
+                <select value={role} onChange={(event) => setRole(event.target.value as RoleFilter)}>
+                  <option value="all">All roles ({data ? data.jobs.length : "—"})</option>
+                  <option value="Software engineering">Software engineering ({data ? softwareCount : "—"})</option>
+                  <option value="Forward deployed">Forward deployed ({data ? fdeCount : "—"})</option>
+                </select>
+              </label>
               <label>Work location
                 <select value={workMode} onChange={(event) => {
                   const nextWorkMode = event.target.value === "Remote option listed" ? "Remote option listed" : officeMode;
