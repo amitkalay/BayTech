@@ -1,6 +1,6 @@
 # BayTech
 
-BayTech is a map-first job finder for software engineering and forward deployed engineering roles in San Francisco and the Peninsula. It shows on-site and hybrid positions and links candidates to the employer's original application page.
+BayTech is a job finder for software engineering and forward deployed engineering roles in San Francisco and the Peninsula. It shows on-site and hybrid positions and links candidates to the employer's original application page.
 
 ## Run locally
 
@@ -35,4 +35,4 @@ node --test "$test_dir/tests/research-feed.test.js"
 
 ## Map
 
-The interactive map uses OpenStreetMap tiles and includes OpenStreetMap attribution. Markers use sourced, geocoded office locations when available. Other roles use city-center markers. Cards include the address source when the snapshot supplies one.
+Results open in a list. Choose **See map** to explore the same filtered office roles by location. The interactive map uses OpenStreetMap tiles and includes OpenStreetMap attribution. Markers use sourced, geocoded office locations when available. Other roles use city-center markers. Cards include the address source when the snapshot supplies one.
