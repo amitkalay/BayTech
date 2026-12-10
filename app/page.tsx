@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownUp,
@@ -99,9 +100,9 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
           <span className={`role-pill ${job.category === "Forward deployed" ? "role-pill-fde" : ""}`}>
             {job.category === "Forward deployed" ? <Compass size={12} /> : <Code2 size={12} />}{job.category}
           </span>
-          <a href={job.applyUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="apply-link">
-            View role <ArrowUpRight size={14} />
-          </a>
+          <Link href={`/role?id=${encodeURIComponent(job.sourceId ?? job.id)}`} onClick={(event) => event.stopPropagation()} className="apply-link">
+            Role details <ArrowUpRight size={14} />
+          </Link>
         </div>
       </div>
     </article>

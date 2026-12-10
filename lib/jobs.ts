@@ -30,6 +30,8 @@ export type Job = {
   applyUrl: string;
   description?: string;
   descriptionSource?: string;
+  employerExcerpt?: string;
+  postedWorkplace?: string;
   pay?: { ranges: PayRange[]; source: string; observedAt: string };
   sponsorship?: Sponsorship;
 };
@@ -120,6 +122,8 @@ function makeJob(
     applyUrl: input.url,
     description: description.slice(0, 360) || undefined,
     descriptionSource: description ? input.url : undefined,
+    employerExcerpt: description ? description.slice(0, 900) : undefined,
+    postedWorkplace: cleanText(input.workplaceType) || undefined,
     sponsorship: sponsorshipFromDescription(description),
   };
 }
