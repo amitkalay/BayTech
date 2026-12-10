@@ -91,3 +91,10 @@ test("sponsorship requires an explicit statement for the individual role", () =>
   assert.equal(sponsorshipFromDescription("Must be authorized to work in the United States."), undefined);
   assert.equal(sponsorshipFromDescription("Visa sponsorship may be available for this position."), undefined);
 });
+
+
+test("offers an explicitly listed remote option without inferring it from a flag alone", () => {
+  const item = { ...opening, location: "San Francisco, CA; United States Remote", remoteListed: true };
+  const snapshot = projectSnapshot({ ...release, items: [item] }, research, worksites);
+  assert.equal(snapshot.jobs.get(id)?.workMode, "Remote option listed");
+});

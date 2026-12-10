@@ -23,7 +23,7 @@ export type Job = {
   city: string;
   latitude: number;
   longitude: number;
-  workMode: "Bay Area office";
+  workMode: "Bay Area office" | "Remote option listed";
   category: "Software engineering" | "Forward deployed";
   department?: string;
   postedAt?: string;
@@ -103,7 +103,8 @@ function makeJob(
   const location = cleanText(input.location);
   const city = localCity(location);
   const category = roleCategory(title);
-  if (!city || !category || isExplicitlyRemote(input.workplaceType, input.isRemote, location, title) || !input.url) return null;
+  if (!city || !category || !input.url) return null;
+  const remote = isExplicitlyRemote(input.workplaceType, input.isRemote, location, title);
   const description = cleanText(input.description);
   return {
     id: `${company.board}-${input.id ?? title}`,
@@ -115,7 +116,7 @@ function makeJob(
     city: city.name,
     latitude: city.latitude,
     longitude: city.longitude,
-    workMode: "Bay Area office",
+    workMode: remote ? "Remote option listed" : "Bay Area office",
     category,
     department: cleanText(input.department) || undefined,
     postedAt: input.postedAt,

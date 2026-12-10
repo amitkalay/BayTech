@@ -159,7 +159,8 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
 
     const role = record(roles[id]);
     const facts = record(role?.postingFacts);
-    if (item?.remoteListed !== false || isExplicitlyRemote(string(facts?.workplace), false, location, title)) continue;
+    const remote = isExplicitlyRemote(string(facts?.workplace), false, location, title);
+    if (!remote && item?.remoteListed !== false) continue;
     const employer = record(companies[company.toLowerCase().replace(/[^a-z0-9]/g, "")]);
     const detail = researchFor(role, employer, guides, geocodes, reviewedAt, id, city, offices.length);
     const brief = record(role?.brief);
@@ -179,7 +180,7 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       city: city.name,
       latitude: detail?.point?.[0] ?? city.latitude,
       longitude: detail?.point?.[1] ?? city.longitude,
-      workMode: "Bay Area office",
+      workMode: remote ? "Remote option listed" : "Bay Area office",
       category,
       department: string(facts?.team) ?? string(facts?.department),
       applyUrl,
