@@ -129,6 +129,7 @@ export default function Home() {
   const [sortRecent, setSortRecent] = useState(true);
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(48);
 
   useEffect(() => {
@@ -166,6 +167,7 @@ export default function Home() {
   const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
   const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
   const selectedCityLabel = city ?? "All Bay Area";
+  const activeFilterCount = Number(workMode !== "Bay Area office") + Number(salary !== "any") + Number(sponsorship !== "any");
 
   function chooseCity(value: string) {
     const nextCity = value === "All Bay Area" ? null : value;
@@ -193,8 +195,8 @@ export default function Home() {
         <div className="eyebrow"><Sparkles size={13} /> The Bay Area engineering index</div>
         <div className="intro-row">
           <div>
-            <h1>The best Bay Area<br /><span>engineering roles. Mapped.</span></h1>
-            <p className="intro-copy">Verified openings from company career pages—with salary, sponsorship, and office context before you apply.</p>
+            <h1>Bay Area engineering jobs.<br /><span>Mapped to the office.</span></h1>
+            <p className="intro-copy">Search verified openings. Compare location, salary, and sponsorship before you apply.</p>
           </div>
           <div className="intro-note"><strong>{data ? data.jobs.length : "—"}</strong><span>current roles<br />across SF + Peninsula</span></div>
         </div>
@@ -217,7 +219,7 @@ export default function Home() {
       <section className="discovery" aria-label="Job listings and map">
         <div className="results-panel">
           <div className="results-topline">
-            <div><span className="section-kicker">OPEN ROLES</span><h2>Choose with context<span className="title-period">.</span></h2></div>
+            <div><span className="section-kicker">THE LIVE INDEX</span><h2>One view. Better decisions<span className="title-period">.</span></h2></div>
             <div className="mobile-view-toggle" aria-label="Choose list or map view"><button className={mobileView === "list" ? "active" : ""} onClick={() => setMobileView("list")} type="button">List</button><button className={mobileView === "map" ? "active" : ""} onClick={() => setMobileView("map")} type="button">Map</button></div>
           </div>
           <div className="role-tabs" role="tablist" aria-label="Filter by role type">
@@ -225,7 +227,7 @@ export default function Home() {
             <button className={role === "Software engineering" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Software engineering")} type="button" role="tab" aria-selected={role === "Software engineering"}>Software engineering <span>{data ? softwareCount : "—"}</span></button>
             <button className={role === "Forward deployed" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Forward deployed")} type="button" role="tab" aria-selected={role === "Forward deployed"}>Forward deployed <span>{data ? fdeCount : "—"}</span></button>
           </div>
-          <div className="posting-filters">
+          {filtersOpen && <div className="posting-filters">
             <label>Work location
               <select value={workMode} onChange={(event) => {
                 setWorkMode(event.target.value === "Remote option listed" ? "Remote option listed" : "Bay Area office");
@@ -252,10 +254,13 @@ export default function Home() {
                 <option value="unavailable" disabled={sponsorshipUnavailable === 0}>Explicitly unavailable ({sponsorshipUnavailable})</option>
               </select>
             </label>
-          </div>
+          </div>}
           <div className="listing-toolbar">
-            <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? "San Francisco + Peninsula"}`}</span></> : "Loading live listings"}</div>
-            <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Most recent" : "Company A–Z"}</button>
+            <div className="results-count">{data ? <><strong>{filteredJobs.length.toLocaleString()}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? "San Francisco + Peninsula"}`}</span></> : "Loading live listings"}</div>
+            <div className="toolbar-actions">
+              <button className={filtersOpen ? "filter-button active" : "filter-button"} type="button" onClick={() => setFiltersOpen((value) => !value)} aria-expanded={filtersOpen}><SlidersHorizontal size={14} /> Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}</button>
+              <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Recent" : "A–Z"}</button>
+            </div>
           </div>
           {(loadError || (data?.sources.healthy === 0 && data.jobs.length === 0)) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
           <div className="job-list">
@@ -268,7 +273,7 @@ export default function Home() {
         </div>
 
         <aside className={`map-panel ${mobileView === "map" ? "mobile-map-visible" : ""}`} aria-label="Map of jobs">
-          <div className="map-head"><div><span className="section-kicker">LOCATION VIEW</span><h2>See the commute<span className="title-period">.</span></h2></div><span className="map-frame-label"><span /> SF + PENINSULA</span></div>
+          <div className="map-head"><div><span className="section-kicker">LOCATION VIEW</span><h2>The commute, visible<span className="title-period">.</span></h2></div><span className="map-frame-label"><span /> SF + PENINSULA</span></div>
           <div className="map-frame">
             {workMode === "Remote option listed" ? <div className="map-loading">Check the employer posting for remote regions and requirements.</div> : data ? <MapLoader jobs={mapJobs} activeCity={activeCity} selectedJob={selectedJob} onCitySelect={(nextCity) => { setCity(nextCity); setActiveCity(nextCity); }} onJobSelect={(id) => setSelectedJob(id)} /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the Bay Area map"}</div>}
             <div className="map-caption"><span><MapPin size={13} /> {groupsLabel(mapJobs)}</span><span>Pan · zoom · explore</span></div>
