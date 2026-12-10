@@ -33,6 +33,12 @@ a { color:inherit; text-decoration:none; }
 .header-right { display:flex; align-items:center; gap:28px; }
 .live-indicator { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
 .live-indicator i,.footer-live-dot,.footer-refresh span { width:7px; height:7px; display:inline-block; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px #c8ff0024; }
+.header-concierge { min-height:34px; display:inline-flex; align-items:center; gap:7px; padding:0 12px; border:1px solid var(--ink); border-radius:999px; background:var(--ink); color:white; font-size:10px; font-weight:650; cursor:pointer; transition:.18s; }
+.header-concierge svg { color:var(--accent); }
+.header-concierge strong { margin-left:2px; padding:3px 6px; border-radius:999px; background:var(--accent); color:var(--ink); font-size:9px; }
+.header-concierge:hover { border-color:var(--accent); background:var(--accent); color:var(--ink); transform:translateY(-1px); }
+.header-concierge:hover svg { color:var(--ink); }
+.header-concierge:hover strong { background:var(--ink); color:white; }
 .header-link { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:620; }
 .header-link:hover { color:var(--accent-dark); }
 
@@ -256,6 +262,7 @@ a { color:inherit; text-decoration:none; }
   .app-shell { padding:0 30px; }
   .posting-filters { grid-template-columns:1fr 1fr; }
   .intro-note { display:none; }
+  .live-indicator { display:none; }
 }
 @media (max-width:780px) {
   .app-shell { padding:0 18px; }
@@ -263,7 +270,10 @@ a { color:inherit; text-decoration:none; }
   .brand-icon { width:25px; height:25px; }
   .brand-word { font-size:19px; }
   .brand-divider,.brand-descriptor,.header-link { display:none; }
-  .live-indicator { font-size:10px; }
+  .header-right { gap:0; }
+  .header-concierge { min-height:32px; padding:0 9px; font-size:0; }
+  .header-concierge::after { content:"Concierge"; font-size:10px; }
+  .header-concierge strong { font-size:8px; }
   .intro { padding:43px 0 29px; }
   .hero-signal { top:10px; right:-110px; width:340px; opacity:.62; }
   .intro-row { margin-top:15px; }

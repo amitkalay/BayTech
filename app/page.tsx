@@ -243,6 +243,11 @@ function HomeResults({ region }: { region: Region }) {
     setSignupOpen(true);
   }
 
+  function openConciergeSignup() {
+    setConciergeInterest(true);
+    openSignup();
+  }
+
   async function submitSignup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSignupStatus("submitting");
@@ -290,6 +295,7 @@ function HomeResults({ region }: { region: Region }) {
         </a>
         <div className="header-right">
           <span className="live-indicator"><i /> Live company listings</span>
+          <button className="header-concierge" type="button" onClick={openConciergeSignup}><Sparkles size={13} /> Application concierge <strong>$100/mo</strong></button>
           <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">How it works <ArrowUpRight size={14} /></a>
         </div>
       </header>
