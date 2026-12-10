@@ -80,7 +80,7 @@ export default function JobsMap({ region, jobs, activeCity, selectedJob, onCityS
             pathOptions={{
               color: "#ffffff",
               weight: 4,
-              fillColor: activeCity === city ? "#ff4d00" : "#1d1d1f",
+              fillColor: activeCity === city ? "#c8ff00" : "#1d1d1f",
               fillOpacity: 1,
             }}
             eventHandlers={{ click: () => onCitySelect(city) }}
