@@ -78,7 +78,7 @@ export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, o
             pathOptions={{
               color: "#fffdf8",
               weight: 4,
-              fillColor: activeCity === city ? "#e77445" : "#34594d",
+              fillColor: activeCity === city ? "#0672e5" : "#1d1d1f",
               fillOpacity: 1,
             }}
             eventHandlers={{ click: () => onCitySelect(city) }}

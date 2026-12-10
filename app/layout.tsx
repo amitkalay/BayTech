@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BayTech — Bay Area Engineering Jobs, Mapped",
-  description: "Find software engineering and forward deployed engineering jobs in San Francisco and the Peninsula. On-site and hybrid roles, mapped from company career boards.",
+  title: "BayTech — The best Bay Area engineering roles, mapped",
+  description: "Verified software engineering and forward deployed roles across San Francisco and the Peninsula—with salary, sponsorship, and office context.",
   applicationName: "BayTech",
   openGraph: {
-    title: "BayTech — Bay Area Engineering Jobs, Mapped",
-    description: "A clearer way to find your next local engineering role.",
+    title: "BayTech — The best Bay Area engineering roles, mapped",
+    description: "Verified roles with the context you need before you apply.",
     type: "website",
   },
 };

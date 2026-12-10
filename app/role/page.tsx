@@ -34,15 +34,15 @@ function RoleDetails() {
 
   return (
     <main className="role-detail">
-      <Link href="/">← Browse roles</Link>
+      <nav className="role-detail-nav"><Link href="/" className="role-detail-brand">baytech<span>.</span></Link><Link href="/">← All roles</Link></nav>
       {job ? <>
         <header>
-          <p>{job.company}</p>
+          <p className="role-detail-kicker">{job.company} · Current opening</p>
           <h1>{job.title}</h1>
           <RoleCompensation job={job} />
-          <a className="role-detail-apply" href={job.applyUrl} target="_blank" rel="noreferrer">View employer posting ↗</a>
+          <a className="role-detail-apply" href={job.applyUrl} target="_blank" rel="noreferrer">Open company application <span>↗</span></a>
         </header>
-        <h2>From the job posting</h2>
+        <h2>At a glance</h2>
         <dl>
           <div><dt>Listed location</dt><dd>{job.location}</dd></div>
           {job.department && <div><dt>Team or department</dt><dd>{job.department}</dd></div>}
@@ -50,7 +50,7 @@ function RoleDetails() {
           {job.pay && otherPay?.length ? <div><dt>Published pay range</dt><dd><ul>{otherPay.map((range, index) => <li key={index}>{formatPayRange(range)}</li>)}</ul><a href={job.pay.source} target="_blank" rel="noreferrer">Pay source ↗</a></dd></div> : null}
           {job.sponsorship && <div><dt>Visa sponsorship</dt><dd>{job.sponsorship.text}</dd></div>}
         </dl>
-        {job.employerExcerpt && <section><h2>Description excerpt</h2><p>{job.employerExcerpt}</p></section>}
+        {job.employerExcerpt && <section><h2>From the employer</h2><p>{job.employerExcerpt}</p></section>}
       </> : <h1>{title}</h1>}
     </main>
   );

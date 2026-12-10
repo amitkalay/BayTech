@@ -181,26 +181,26 @@ export default function Home() {
           <span className="brand-icon"><span /><span /><span /><span /></span>
           <span className="brand-word">baytech<span className="brand-dot">.</span></span>
           <span className="brand-divider" />
-          <span className="brand-descriptor">THE BAY AREA JOB MAP</span>
+          <span className="brand-descriptor">ENGINEERING ROLES, MAPPED</span>
         </a>
         <div className="header-right">
-          <span className="live-indicator"><i /> Company career listings</span>
-          <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">About <ArrowUpRight size={14} /></a>
+          <span className="live-indicator"><i /> Live company listings</span>
+          <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">How it works <ArrowUpRight size={14} /></a>
         </div>
       </header>
 
       <section className="intro" id="top">
-        <div className="eyebrow"><Sparkles size={13} /> A clearer way to job hunt</div>
+        <div className="eyebrow"><Sparkles size={13} /> The Bay Area engineering index</div>
         <div className="intro-row">
           <div>
-            <h1>Make your next move<br /><span>closer to home.</span></h1>
-            <p className="intro-copy">Find software engineering and forward deployed roles across San Francisco and the Peninsula.</p>
+            <h1>The best Bay Area<br /><span>engineering roles. Mapped.</span></h1>
+            <p className="intro-copy">Verified openings from company career pages—with salary, sponsorship, and office context before you apply.</p>
           </div>
-          <div className="intro-note"><span className="note-line" /><span>Local roles, mapped<br />from the source.</span></div>
+          <div className="intro-note"><strong>{data ? data.jobs.length : "—"}</strong><span>current roles<br />across SF + Peninsula</span></div>
         </div>
         <div className="search-bar">
           <Search size={18} strokeWidth={1.8} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search roles, skills, or companies" aria-label="Search roles, skills, or companies" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Role, company, or skill" aria-label="Search by role, company, or skill" />
           {search && <button className="clear-search" type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={15} /></button>}
           <div className="search-separator" />
           <div className="city-select-wrap">
@@ -209,15 +209,15 @@ export default function Home() {
             </button>
             {cityMenuOpen && <div className="city-menu">{cityOptions.map((option) => <button key={option} type="button" aria-pressed={selectedCityLabel === option} onClick={() => chooseCity(option)}>{option}{selectedCityLabel === option && <Check size={14} />}</button>)}</div>}
           </div>
-          <button className="search-action" type="button" onClick={() => setMobileView("list")} aria-label="Search jobs"><ArrowRight size={17} /></button>
+          <button className="search-action" type="button" onClick={() => { setMobileView("list"); document.querySelector(".discovery")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Show matching roles"><span>Show roles</span><ArrowRight size={17} /></button>
         </div>
-        <div className="intro-underbar"><span><Check size={13} /> Filter by office or listed remote options</span><span><Clock3 size={13} /> Feeds refresh every 6 hours</span><span><BriefcaseBusiness size={13} /> Apply on company career sites</span></div>
+        <div className="intro-underbar"><span><Check size={13} /> Direct from employer career pages</span><span><Clock3 size={13} /> Refreshed every 6 hours</span><span><BriefcaseBusiness size={13} /> No reposts. No middlemen.</span></div>
       </section>
 
       <section className="discovery" aria-label="Job listings and map">
         <div className="results-panel">
           <div className="results-topline">
-            <div><span className="section-kicker">THE OPEN ROLE INDEX</span><h2>Find your fit<span className="title-period">.</span></h2></div>
+            <div><span className="section-kicker">OPEN ROLES</span><h2>Choose with context<span className="title-period">.</span></h2></div>
             <div className="mobile-view-toggle" aria-label="Choose list or map view"><button className={mobileView === "list" ? "active" : ""} onClick={() => setMobileView("list")} type="button">List</button><button className={mobileView === "map" ? "active" : ""} onClick={() => setMobileView("map")} type="button">Map</button></div>
           </div>
           <div className="role-tabs" role="tablist" aria-label="Filter by role type">
@@ -268,17 +268,17 @@ export default function Home() {
         </div>
 
         <aside className={`map-panel ${mobileView === "map" ? "mobile-map-visible" : ""}`} aria-label="Map of jobs">
-          <div className="map-head"><div><span className="section-kicker">EXPLORE BY PLACE</span><h2>Work around here<span className="title-period">.</span></h2></div><span className="map-frame-label"><span /> SF + PENINSULA</span></div>
+          <div className="map-head"><div><span className="section-kicker">LOCATION VIEW</span><h2>See the commute<span className="title-period">.</span></h2></div><span className="map-frame-label"><span /> SF + PENINSULA</span></div>
           <div className="map-frame">
             {workMode === "Remote option listed" ? <div className="map-loading">Check the employer posting for remote regions and requirements.</div> : data ? <MapLoader jobs={mapJobs} activeCity={activeCity} selectedJob={selectedJob} onCitySelect={(nextCity) => { setCity(nextCity); setActiveCity(nextCity); }} onJobSelect={(id) => setSelectedJob(id)} /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the Bay Area map"}</div>}
             <div className="map-caption"><span><MapPin size={13} /> {groupsLabel(mapJobs)}</span><span>Pan · zoom · explore</span></div>
           </div>
-          <div className="map-note"><div className="map-note-icon"><Compass size={16} /></div><p><strong>Your next chapter is closer than you think.</strong><span>Select a marker to explore roles. Pins show a sourced office or a city center.</span></p></div>
+          <div className="map-note"><div className="map-note-icon"><Compass size={16} /></div><p><strong>Know where you’ll work before you apply.</strong><span>Select a marker to see roles. Verified addresses are shown when employers publish them.</span></p></div>
           <div className="map-credit">Map data &copy; OpenStreetMap contributors</div>
         </aside>
       </section>
 
-      <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Built for the builders of the Bay.</span><span className="footer-refresh"><span /> Updated from public career boards every 6 hours</span></footer>
+      <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Better information. Better applications.</span><span className="footer-refresh"><span /> Updated from employer career boards every 6 hours</span></footer>
     </main>
   );
 }
