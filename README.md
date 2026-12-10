@@ -11,6 +11,17 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Job alerts
+
+The job-alert form saves email, region, current filters, and optional application-concierge interest to the private `job_signups` Supabase table. Apply `supabase/migrations/20261210000000_create_job_signups.sql`, then set these server-side environment variables:
+
+```bash
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+The service-role key is used only by `/api/signups` and must never be exposed to the browser. Row-level security remains enabled with no public policies. `NEXT_PUBLIC_SUPABASE_URL` may supply the project URL, but the service-role key must remain server-only. `BAYTECH_SIGNUP_WEBHOOK_URL` and `BAYTECH_SIGNUP_WEBHOOK_SECRET` are supported as a temporary server-side fallback when Supabase is not configured. The concierge checkbox records interest only; the site does not collect payment or enroll anyone automatically.
+
 ## Job feeds
 
 The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/jobs.ts`. It keeps only engineering titles with an office location in San Francisco or the Peninsula, and separates listings with an explicit remote option from the default office view. The remote filter covers postings already in BayTech’s regional feed. Employer location and eligibility terms are on the role details page. Some boards do not publish a work-arrangement field, so a local office location is shown without claiming a specific in-office schedule. Feed responses are cached for six hours; a scheduled GitHub Action requests `/api/jobs` every six hours to refresh the feeds. Job applications always go to the employer's own site.
