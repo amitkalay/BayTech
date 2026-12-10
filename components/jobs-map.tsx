@@ -78,9 +78,9 @@ export default function JobsMap({ region, jobs, activeCity, selectedJob, onCityS
             center={[first.latitude, first.longitude]}
             radius={activeCity === city ? 19 : 16}
             pathOptions={{
-              color: "#fffdf8",
+              color: "#ffffff",
               weight: 4,
-              fillColor: activeCity === city ? "#e77445" : "#34594d",
+              fillColor: activeCity === city ? "#c8ff00" : "#1d1d1f",
               fillOpacity: 1,
             }}
             eventHandlers={{ click: () => onCitySelect(city) }}

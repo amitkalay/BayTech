@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownUp,
@@ -11,12 +11,12 @@ import {
   Check,
   ChevronDown,
   Clock3,
-  Code2,
-  Compass,
   List,
+  Mail,
   Map,
   MapPin,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   X,
@@ -28,9 +28,18 @@ import { regions, requestedRegion, workModeFor, type Region } from "@/lib/job-ru
 import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
+type SignupStatus = "idle" | "submitting" | "success" | "error";
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
+const skillCatalog = [
+  ["TypeScript", /\btypescript\b/i], ["JavaScript", /\bjavascript\b/i], ["React", /\breact(?:\.js)?\b/i],
+  ["Next.js", /\bnext\.?js\b/i], ["Python", /\bpython\b/i], ["Rust", /\brust\b/i], ["Java", /\bjava\b/i],
+  ["Kotlin", /\bkotlin\b/i], ["Swift", /\bswift\b/i], ["C++", /\bc\+\+\b/i], ["Node.js", /\bnode\.?js\b/i],
+  ["AWS", /\baws\b/i], ["GCP", /\bgcp\b/i], ["Kubernetes", /\bkubernetes\b/i], ["Docker", /\bdocker\b/i],
+  ["Terraform", /\bterraform\b/i], ["SQL", /\bsql\b/i], ["PostgreSQL", /\bpostgres(?:ql)?\b/i],
+  ["GraphQL", /\bgraphql\b/i], ["Machine learning", /\bmachine learning\b|\bml\b/i], ["LLMs", /\bllms?\b/i],
+] as const;
 
 function timeAgo(value?: string) {
   if (!value) return "Date unlisted";
@@ -45,6 +54,21 @@ function timeAgo(value?: string) {
 
 function initials(company: string) {
   return company.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function roleHref(job: Job) {
+  return `/role?id=${encodeURIComponent(job.sourceId ?? job.id)}${job.region === "portland" ? "&region=portland" : ""}`;
+}
+
+function topSkills(job: Job) {
+  const title = `${job.title} ${job.department ?? ""}`;
+  const details = `${job.employerExcerpt ?? ""} ${job.description ?? ""}`;
+  return skillCatalog.flatMap(([label, pattern], order) => {
+    const titleMatch = title.search(pattern);
+    const detailMatch = details.search(pattern);
+    if (titleMatch < 0 && detailMatch < 0) return [];
+    return [{ label, rank: titleMatch >= 0 ? titleMatch : 10_000 + detailMatch, order }];
+  }).sort((a, b) => a.rank - b.rank || a.order - b.order).slice(0, 3).map(({ label }) => label);
 }
 
 function ResearchDetails({ research }: { research: NonNullable<Job["research"]> }) {
@@ -65,20 +89,16 @@ function ResearchDetails({ research }: { research: NonNullable<Job["research"]> 
   );
 }
 
-function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelect: () => void }) {
+function JobCard({ job, active }: { job: Job; active: boolean }) {
+  const router = useRouter();
   const { description, salary, sponsorship } = postingDetails(job);
+  const skills = topSkills(job);
+  const href = roleHref(job);
   return (
     <article
       id={`job-${encodeURIComponent(job.id)}`}
       className={`job-card ${active ? "job-card-active" : ""}`}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
-      tabIndex={0}
+      onClick={() => router.push(href)}
     >
       <div className="company-mark" aria-hidden="true">{initials(job.company)}</div>
       <div className="job-card-body">
@@ -102,10 +122,8 @@ function JobCard({ job, active, onSelect }: { job: Job; active: boolean; onSelec
         </details>}
         {job.research && <ResearchDetails research={job.research} />}
         <div className="job-card-footer">
-          <span className={`role-pill ${job.category === "Forward deployed" ? "role-pill-fde" : ""}`}>
-            {job.category === "Forward deployed" ? <Compass size={12} /> : <Code2 size={12} />}{job.category}
-          </span>
-          <Link href={`/role?id=${encodeURIComponent(job.sourceId ?? job.id)}${job.region === "portland" ? "&region=portland" : ""}`} onClick={(event) => event.stopPropagation()} className="apply-link">
+          {skills.length > 0 && <div className="job-skills" aria-label={`Top skills: ${skills.join(", ")}`}>{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
+          <Link href={href} onClick={(event) => event.stopPropagation()} className="apply-link">
             Role details <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -145,7 +163,13 @@ function HomeResults({ region }: { region: Region }) {
   const [sortRecent, setSortRecent] = useState(true);
   const [view, setView] = useState<"list" | "map">("list");
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(48);
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [signupEmail, setSignupEmail] = useState("");
+  const [conciergeInterest, setConciergeInterest] = useState(false);
+  const [signupStatus, setSignupStatus] = useState<SignupStatus>("idle");
+  const [signupError, setSignupError] = useState("");
   const mapSelection = useRef<string | null>(null);
 
   useEffect(() => {
@@ -165,6 +189,20 @@ function HomeResults({ region }: { region: Region }) {
       .catch(() => { if (mounted) setLoadError(true); });
     return () => { mounted = false; };
   }, [region]);
+
+  useEffect(() => {
+    if (!signupOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSignupOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [signupOpen]);
 
   const filteredJobs = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -188,12 +226,62 @@ function HomeResults({ region }: { region: Region }) {
   const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
   const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
   const selectedCityLabel = city ?? allCities;
+  const activeFilterCount = Number(role !== "all") + Number(workMode !== officeMode) + Number(salary !== "any") + Number(sponsorship !== "any");
+  const regionLabel = region === "portland" ? "Portland area" : "Bay Area";
+  const heroRegion = region === "portland" ? "Portland" : "Bay Area";
 
   function chooseCity(value: string) {
     const nextCity = value === allCities ? null : value;
     setCity(nextCity);
     setActiveCity(nextCity);
     setCityMenuOpen(false);
+  }
+
+  function openSignup() {
+    setSignupStatus("idle");
+    setSignupError("");
+    setSignupOpen(true);
+  }
+
+  function openConciergeSignup() {
+    setConciergeInterest(true);
+    openSignup();
+  }
+
+  async function submitSignup(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSignupStatus("submitting");
+    setSignupError("");
+
+    try {
+      const response = await fetch("/api/signups", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: signupEmail,
+          concierge: conciergeInterest,
+          region,
+          preferences: { search, city, role, salary, sponsorship, workMode },
+        }),
+      });
+      const result = await response.json() as { ok?: boolean; id?: string; error?: string };
+      if (!response.ok || !result.ok) throw new Error(result.error || "We couldn’t save that just now.");
+
+      try {
+        window.localStorage.setItem("baytech-job-brief", JSON.stringify({
+          id: result.id,
+          email: signupEmail.trim().toLowerCase(),
+          concierge: conciergeInterest,
+          savedAt: new Date().toISOString(),
+        }));
+      } catch {
+        // The server has already accepted the signup; local receipt storage is optional.
+      }
+      setSignupStatus("success");
+    } catch (error) {
+      setSignupStatus("error");
+      setSignupError(error instanceof Error ? error.message : "We couldn’t save that just now.");
+    }
   }
 
   return (
@@ -203,26 +291,28 @@ function HomeResults({ region }: { region: Region }) {
           <span className="brand-icon"><span /><span /><span /><span /></span>
           <span className="brand-word">baytech<span className="brand-dot">.</span></span>
           <span className="brand-divider" />
-          <span className="brand-descriptor">{region === "portland" ? "PORTLAND AREA TECH JOBS" : "BAY AREA TECH JOBS"}</span>
+          <span className="brand-descriptor">ENGINEERING ROLES, MAPPED</span>
         </a>
         <div className="header-right">
-          <span className="live-indicator"><i /> Company career listings</span>
-          <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">About <ArrowUpRight size={14} /></a>
+          <span className="live-indicator"><i /> Live company listings</span>
+          <button className="header-concierge" type="button" onClick={openConciergeSignup}><Sparkles size={13} /> Application concierge <strong>$100/mo</strong></button>
+          <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">How it works <ArrowUpRight size={14} /></a>
         </div>
       </header>
 
       <section className="intro" id="top">
-        <div className="eyebrow"><Sparkles size={13} /> A clearer way to job hunt</div>
+        <div className="hero-signal" aria-hidden="true"><span /><span /><i /><i /></div>
+        <div className="eyebrow"><Sparkles size={13} /> Employer-direct · Curated daily</div>
         <div className="intro-row">
           <div>
-            <h1>Make your next move<br /><span>closer to home.</span></h1>
-            <p className="intro-copy">Find software engineering and forward deployed roles across {region === "portland" ? "Portland and nearby cities" : "San Francisco and the Peninsula"}.</p>
+            <h1>The best {heroRegion}<br /><span>engineering jobs</span></h1>
+            <p className="intro-copy">Verified openings, employer-published pay, and a clear view of where the work actually happens.</p>
           </div>
-          <div className="intro-note"><span className="note-line" /><span>Local roles, mapped<br />from the source.</span></div>
+          <div className="intro-note"><strong>{data ? data.jobs.length.toLocaleString() : "—"}</strong><span>current opportunities<br />across {regionLabel}</span></div>
         </div>
         <div className="search-bar">
           <Search size={18} strokeWidth={1.8} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search roles, skills, or companies" aria-label="Search roles, skills, or companies" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Title, company, or skill" aria-label="Search by title, company, or skill" />
           {search && <button className="clear-search" type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={15} /></button>}
           <div className="search-separator" />
           <div className="city-select-wrap">
@@ -231,27 +321,29 @@ function HomeResults({ region }: { region: Region }) {
             </button>
             {cityMenuOpen && <div className="city-menu">{cityOptions.map((option) => <button key={option} type="button" aria-pressed={selectedCityLabel === option} onClick={() => chooseCity(option)}>{option}{selectedCityLabel === option && <Check size={14} />}</button>)}</div>}
           </div>
-          <button className="search-action" type="button" onClick={() => setView("list")} aria-label="Search jobs"><ArrowRight size={17} /></button>
+          <button className="search-action" type="button" onClick={() => { setView("list"); document.querySelector(".discovery")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Explore matching jobs"><span>Explore jobs</span><ArrowRight size={17} /></button>
         </div>
-        <div className="intro-underbar"><span><Check size={13} /> Filter by office or listed remote options</span><span><Clock3 size={13} /> Feeds refresh every 6 hours</span><span><BriefcaseBusiness size={13} /> Apply on company career sites</span></div>
+        <div className="intro-underbar"><span><Check size={13} /> Employer career pages only</span><span><Clock3 size={13} /> Refreshed every 6 hours</span><span><BriefcaseBusiness size={13} /> Real offices. No reposts.</span><button className="job-alert-button" type="button" onClick={openSignup}><Mail size={14} /> Email me the best matches <ArrowRight size={14} /></button></div>
       </section>
 
       <section className="discovery" aria-label="Job listings and map">
         <div className="results-panel">
           <div className="results-topline">
-            <div><span className="section-kicker">THE OPEN ROLE INDEX</span><h2>Find your fit<span className="title-period">.</span></h2></div>
+            <div><span className="section-kicker">THE LIVE INDEX</span><h2>{view === "list" ? "Choose with context" : "The commute, visible"}<span className="title-period">.</span></h2></div>
             {workMode === officeMode && (
               <button className="results-view-button" type="button" onClick={() => setView(view === "list" ? "map" : "list")}>
                 {view === "list" ? <><Map size={16} aria-hidden="true" />See map</> : <><List size={16} aria-hidden="true" />See list</>}
                 </button>
               )}
             </div>
-            <div className="role-tabs" role="tablist" aria-label="Filter by role type">
-              <button className={role === "all" ? "role-tab selected" : "role-tab"} onClick={() => setRole("all")} type="button" role="tab" aria-selected={role === "all"}>All roles <span>{data ? data.jobs.length : "—"}</span></button>
-              <button className={role === "Software engineering" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Software engineering")} type="button" role="tab" aria-selected={role === "Software engineering"}>Software engineering <span>{data ? softwareCount : "—"}</span></button>
-              <button className={role === "Forward deployed" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Forward deployed")} type="button" role="tab" aria-selected={role === "Forward deployed"}>Forward deployed <span>{data ? fdeCount : "—"}</span></button>
-            </div>
-            <div className="posting-filters">
+            {filtersOpen && <div className="posting-filters">
+              <label>Role type
+                <select value={role} onChange={(event) => setRole(event.target.value as RoleFilter)}>
+                  <option value="all">All roles ({data ? data.jobs.length : "—"})</option>
+                  <option value="Software engineering">Software engineering ({data ? softwareCount : "—"})</option>
+                  <option value="Forward deployed">Forward deployed ({data ? fdeCount : "—"})</option>
+                </select>
+              </label>
               <label>Work location
                 <select value={workMode} onChange={(event) => {
                   const nextWorkMode = event.target.value === "Remote option listed" ? "Remote option listed" : officeMode;
@@ -280,17 +372,20 @@ function HomeResults({ region }: { region: Region }) {
                   <option value="unavailable" disabled={sponsorshipUnavailable === 0}>Explicitly unavailable ({sponsorshipUnavailable})</option>
                 </select>
               </label>
-            </div>
+            </div>}
             <div className="listing-toolbar">
-              <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? (region === "portland" ? "Portland area" : "San Francisco + Peninsula")}`}</span></> : "Loading live listings"}</div>
-              <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Most recent" : "Company A–Z"}</button>
+              <div className="results-count">{data ? <><strong>{filteredJobs.length.toLocaleString()}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? (region === "portland" ? "Portland area" : "San Francisco + Peninsula")}`}</span></> : <span className="loading-label">Loading roles…</span>}</div>
+              <div className="toolbar-actions">
+                <button className={filtersOpen ? "filter-button active" : "filter-button"} type="button" onClick={() => setFiltersOpen((value) => !value)} aria-expanded={filtersOpen}><SlidersHorizontal size={14} /> Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}</button>
+                <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Recent" : "A–Z"}</button>
+              </div>
             </div>
             {(loadError || (data?.sources.healthy === 0 && data.jobs.length === 0)) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
             {view === "list" ? <>
             <div className="job-list">
               {!data && !loadError && <><JobSkeleton /><JobSkeleton /><JobSkeleton /></>}
               {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity(allCities); setRole("all"); setSalary("any"); setSponsorship("any"); setWorkMode(officeMode); }}>Clear all filters</button></div>}
-              {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
+              {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} />)}
               {visibleCount < filteredJobs.length && <button className="load-more-jobs" type="button" onClick={() => setVisibleCount((count) => count + 48)}>Show more roles</button>}
             </div>
             {data && <div className="list-footer"><span><i className="footer-live-dot" /> {data.sources.healthy} of {data.sources.total} live boards{data.research && <> · {data.research.enriched} researched · {data.research.added} snapshot roles</>}</span><a href="#top">Back to top <ArrowRight size={13} /></a></div>}
@@ -319,7 +414,42 @@ function HomeResults({ region }: { region: Region }) {
         </div>
       </section>
 
-      <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Built for the builders of the Bay.</span><span className="footer-refresh"><span /> Updated from public career boards every 6 hours</span></footer>
+      {signupOpen && (
+        <div className="signup-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignupOpen(false); }}>
+          <section className="signup-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+            <button className="signup-close" type="button" onClick={() => setSignupOpen(false)} aria-label="Close"><X size={18} /></button>
+            {signupStatus === "success" ? (
+              <div className="signup-success" aria-live="polite">
+                <span className="success-mark"><Check size={24} /></span>
+                <p className="signup-kicker">YOUR JOB BRIEF IS SAVED</p>
+                <h2 id="signup-title">We’ll keep the noise out.</h2>
+                <p>We’ll email you when a role is genuinely worth your attention.</p>
+                {conciergeInterest && <div className="success-note"><strong>Application concierge noted.</strong> We’ll also email a short questionnaire about your experience, preferences, and approval rules. The service is $100/month only if you review the process and choose to start. No payment was collected.</div>}
+                <button className="signup-submit" type="button" onClick={() => setSignupOpen(false)}>Explore the live roles</button>
+              </div>
+            ) : (
+              <form onSubmit={submitSignup}>
+                <p className="signup-kicker">A BETTER JOB ALERT</p>
+                <h2 id="signup-title">Get the best roles in your inbox.</h2>
+                <p className="signup-intro">A short, curated email when a role is worth your attention. No daily noise.</p>
+                <label className="email-field">Email address
+                  <input type="email" value={signupEmail} onChange={(event) => setSignupEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" autoFocus required maxLength={254} />
+                </label>
+                <label className="concierge-option">
+                  <input type="checkbox" checked={conciergeInterest} onChange={(event) => setConciergeInterest(event.target.checked)} />
+                  <span><strong>Application concierge <em>$100/month</em></strong><small>Want help turning the right matches into polished applications? Join the early-access list. We’ll learn your background and approval preferences before anything begins.</small></span>
+                </label>
+                <div className="no-charge"><ShieldCheck size={17} /><span><strong>No charge today.</strong> If you select concierge, we’ll email a short questionnaire first—no checkout and no automatic enrollment.</span></div>
+                {signupStatus === "error" && <p className="signup-error" role="alert">{signupError}</p>}
+                <button className="signup-submit" type="submit" disabled={signupStatus === "submitting"}>{signupStatus === "submitting" ? "Saving your brief…" : "Save my job brief"}<ArrowRight size={16} /></button>
+                <p className="signup-fineprint">One useful email at a time. Unsubscribe whenever you like.</p>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
+
+      <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Better information. Better applications.</span><span className="footer-refresh"><span /> Updated from employer career boards every 6 hours</span></footer>
     </main>
   );
 }

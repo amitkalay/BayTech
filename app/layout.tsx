@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const deploymentUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "BayTech — Bay Area Engineering Jobs, Mapped",
-  description: "Find software engineering and forward deployed engineering jobs in San Francisco and the Peninsula. On-site and hybrid roles, mapped from company career boards.",
+  metadataBase: new URL(deploymentUrl),
+  title: "BayTech — The best engineering jobs, mapped",
+  description: "Find the best engineering jobs with employer-published pay and real office context.",
   applicationName: "BayTech",
   openGraph: {
-    title: "BayTech — Bay Area Engineering Jobs, Mapped",
-    description: "A clearer way to find your next local engineering role.",
+    title: "BayTech — The best engineering jobs, mapped",
+    description: "The best engineering jobs, mapped with employer-published pay and real office context.",
+    siteName: "BayTech",
+    url: "/",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BayTech — The best engineering jobs, mapped",
+    description: "Employer-direct roles with published pay and real office context.",
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" data-scroll-behavior="smooth">
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
