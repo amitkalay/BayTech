@@ -98,3 +98,14 @@ test("offers an explicitly listed remote option without inferring it from a flag
   const snapshot = projectSnapshot({ ...release, items: [item] }, research, worksites);
   assert.equal(snapshot.jobs.get(id)?.workMode, "Remote option listed");
 });
+
+test("projects listed Portland-area worksites without mistaking Maine for Oregon", () => {
+  const portland = { ...opening, location: "Hillsboro, OR", offices: [{ city: "Hillsboro", region: "portland" }] };
+  const snapshot = projectSnapshot({ ...release, items: [portland] }, research, worksites);
+  const role = snapshot.jobs.get(id);
+  assert.equal(role?.region, "portland");
+  assert.equal(role?.workMode, "Portland office");
+  assert.equal(role?.latitude, 45.52);
+  const maine = { ...portland, location: "Portland, ME", offices: [{ city: "Portland", region: "portland" }] };
+  assert.equal(projectSnapshot({ ...release, items: [maine] }, research, worksites).jobs.size, 0);
+});

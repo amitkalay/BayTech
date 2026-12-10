@@ -262,3 +262,9 @@ a { color: inherit; text-decoration: none; }
 .role-detail dt { font-weight: 650; margin-bottom: 3px; }
 .role-detail dd, .role-detail section p { line-height: 1.6; }
 .role-detail a.role-detail-apply { display: inline-block; background: #34594d; color: white; border-radius: 7px; padding: 9px 13px; text-decoration: none; }
+
+.city-menu { max-height: min(475px, 58vh); overflow-y: auto; }
+.city-menu .location-region-label { font-weight: 750; color: var(--green); }
+.city-menu .location-city { padding-inline-start: 22px; }
+.location-region { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; position: sticky; top: -6px; background: white; padding-block: 4px; border-bottom: 1px solid var(--line); }
+.city-menu .location-region-label[aria-pressed="true"] { background: #edf1eb; }

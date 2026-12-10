@@ -20,11 +20,11 @@ import {
 } from "lucide-react";
 import MapLoader from "@/components/map-loader";
 import type { Job, JobsResponse } from "@/lib/jobs";
-import { cities } from "@/lib/job-rules";
+import { regions, type Region } from "@/lib/job-rules";
 import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
-const cityOptions = ["All Bay Area", ...cities.map(({ name }) => name)];
+const regionOptions: Region[] = ["bay", "portland"];
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
@@ -118,10 +118,11 @@ export default function Home() {
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<RoleFilter>("all");
+  const [region, setRegion] = useState<Region>("bay");
   const [city, setCity] = useState<string | null>(null);
   const [activeCity, setActiveCity] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
-  const [workMode, setWorkMode] = useState<Job["workMode"]>("Bay Area office");
+  const [workMode, setWorkMode] = useState<"office" | "remote">("office");
   const [salary, setSalary] = useState<SalaryFilter>("any");
   const [sponsorship, setSponsorship] = useState<SponsorshipFilter>("any");
   const [sortRecent, setSortRecent] = useState(true);
@@ -147,29 +148,31 @@ export default function Home() {
       const matchesRole = role === "all" || job.category === role;
       const matchesCity = !city || job.city === city;
       const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""} ${postingLocation(job)} ${job.description ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
-      return job.workMode === workMode && matchesRole && matchesCity && matchesQuery && matchesPostingEvidence(job, salary, sponsorship);
+      return job.region === region && (job.workMode === "Remote option listed") === (workMode === "remote") && matchesRole && matchesCity && matchesQuery && matchesPostingEvidence(job, salary, sponsorship);
     });
     return filtered.sort((a, b) => sortRecent
       ? (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0)
       : a.company.localeCompare(b.company));
-  }, [data, search, role, city, salary, sponsorship, workMode, sortRecent]);
+  }, [data, search, role, city, salary, sponsorship, workMode, sortRecent, region]);
 
-  const mapJobs = workMode === "Bay Area office" ? filteredJobs : [];
+  const mapJobs = workMode === "office" ? filteredJobs : [];
   const visibleJobs = filteredJobs.slice(0, visibleCount);
   const jobFromMap = selectedJob && filteredJobs.find((job) => job.id === selectedJob);
   if (jobFromMap && !visibleJobs.includes(jobFromMap)) visibleJobs.unshift(jobFromMap);
 
-  const softwareCount = data?.jobs.filter((job) => job.category === "Software engineering").length ?? 0;
-  const fdeCount = data?.jobs.filter((job) => job.category === "Forward deployed").length ?? 0;
-  const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
-  const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
-  const selectedCityLabel = city ?? "All Bay Area";
+  const regionJobs = data?.jobs.filter((job) => job.region === region);
+  const softwareCount = regionJobs?.filter((job) => job.category === "Software engineering").length ?? 0;
+  const fdeCount = regionJobs?.filter((job) => job.category === "Forward deployed").length ?? 0;
+  const sponsorshipAvailable = regionJobs?.filter((job) => job.sponsorship?.status === "available").length ?? 0;
+  const sponsorshipUnavailable = regionJobs?.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
+  const selectedCityLabel = city ?? `All ${regions[region].name}`;
 
-  function chooseCity(value: string) {
-    const nextCity = value === "All Bay Area" ? null : value;
+  function chooseLocation(nextRegion: Region, nextCity: string | null, keepMenuOpen = false) {
+    setRegion(nextRegion);
     setCity(nextCity);
     setActiveCity(nextCity);
-    setCityMenuOpen(false);
+    setSelectedJob(null);
+    setCityMenuOpen(keepMenuOpen);
   }
 
   return (
@@ -192,7 +195,7 @@ export default function Home() {
         <div className="intro-row">
           <div>
             <h1>Make your next move<br /><span>closer to home.</span></h1>
-            <p className="intro-copy">Find software engineering and forward deployed roles across San Francisco and the Peninsula.</p>
+            <p className="intro-copy">Find software engineering and forward deployed roles across the Bay Area and Portland.</p>
           </div>
           <div className="intro-note"><span className="note-line" /><span>Local roles, mapped<br />from the source.</span></div>
         </div>
@@ -205,7 +208,17 @@ export default function Home() {
             <button className="city-select" type="button" onClick={() => setCityMenuOpen((open) => !open)} aria-expanded={cityMenuOpen}>
               <MapPin size={16} /> <span>{selectedCityLabel}</span> <ChevronDown size={15} />
             </button>
-            {cityMenuOpen && <div className="city-menu">{cityOptions.map((option) => <button key={option} type="button" aria-pressed={selectedCityLabel === option} onClick={() => chooseCity(option)}>{option}{selectedCityLabel === option && <Check size={14} />}</button>)}</div>}
+            {cityMenuOpen && <div className="city-menu" onKeyDown={(event) => { if (event.key === "Escape") setCityMenuOpen(false); }}>
+              <div className="location-region">{regionOptions.map((option) => (
+                <button className="location-region-label" key={option} type="button" aria-pressed={region === option} onClick={() => chooseLocation(option, null, true)}>{regions[option].name}</button>
+              ))}</div>
+              <button className="location-city" type="button" aria-pressed={city === null} onClick={() => chooseLocation(region, null)}>
+                All {regions[region].name}{city === null && <Check size={14} />}
+              </button>
+              {regions[region].cities.map(({ name }) => <button className="location-city" key={name} type="button" aria-pressed={city === name} onClick={() => chooseLocation(region, name)}>
+                {name}{city === name && <Check size={14} />}
+              </button>)}
+            </div>}
           </div>
           <button className="search-action" type="button" onClick={() => setMobileView("list")} aria-label="Search jobs"><ArrowRight size={17} /></button>
         </div>
@@ -219,18 +232,18 @@ export default function Home() {
             <div className="mobile-view-toggle" aria-label="Choose list or map view"><button className={mobileView === "list" ? "active" : ""} onClick={() => setMobileView("list")} type="button">List</button><button className={mobileView === "map" ? "active" : ""} onClick={() => setMobileView("map")} type="button">Map</button></div>
           </div>
           <div className="role-tabs" role="tablist" aria-label="Filter by role type">
-            <button className={role === "all" ? "role-tab selected" : "role-tab"} onClick={() => setRole("all")} type="button" role="tab" aria-selected={role === "all"}>All roles <span>{data ? data.jobs.length : "—"}</span></button>
+            <button className={role === "all" ? "role-tab selected" : "role-tab"} onClick={() => setRole("all")} type="button" role="tab" aria-selected={role === "all"}>All roles <span>{regionJobs ? regionJobs.length : "—"}</span></button>
             <button className={role === "Software engineering" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Software engineering")} type="button" role="tab" aria-selected={role === "Software engineering"}>Software engineering <span>{data ? softwareCount : "—"}</span></button>
             <button className={role === "Forward deployed" ? "role-tab selected" : "role-tab"} onClick={() => setRole("Forward deployed")} type="button" role="tab" aria-selected={role === "Forward deployed"}>Forward deployed <span>{data ? fdeCount : "—"}</span></button>
           </div>
           <div className="posting-filters">
             <label>Work location
               <select value={workMode} onChange={(event) => {
-                setWorkMode(event.target.value === "Remote option listed" ? "Remote option listed" : "Bay Area office");
-                chooseCity("All Bay Area");
+                setWorkMode(event.target.value === "remote" ? "remote" : "office");
+                chooseLocation(region, null);
               }}>
-                <option>Bay Area office</option>
-                <option>Remote option listed</option>
+                <option value="office">Regional office</option>
+                <option value="remote">Remote option listed</option>
               </select>
             </label>
             <label>Annual salary
@@ -252,13 +265,13 @@ export default function Home() {
             </label>
           </div>
           <div className="listing-toolbar">
-            <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>{workMode === "Remote option listed" ? "with a listed remote option" : `in ${city ?? "San Francisco + Peninsula"}`}</span></> : "Loading live listings"}</div>
+            <div className="results-count">{data ? <><strong>{filteredJobs.length}</strong> roles <span>{workMode === "remote" ? "with a listed remote option" : `in ${city ?? regions[region].name}`}</span></> : "Loading live listings"}</div>
             <button className="sort-button" type="button" onClick={() => setSortRecent((value) => !value)}><ArrowDownUp size={14} /> {sortRecent ? "Most recent" : "Company A–Z"}</button>
           </div>
           {(loadError || (data?.sources.healthy === 0 && data.jobs.length === 0)) && <div className="feed-alert"><span className="alert-mark">!</span><div><strong>Listings couldn’t load just now.</strong><span>Company boards may be temporarily unavailable. Refresh to try again.</span></div><button type="button" onClick={() => window.location.reload()}>Retry</button></div>}
           <div className="job-list">
             {!data && !loadError && <><JobSkeleton /><JobSkeleton /><JobSkeleton /></>}
-            {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseCity("All Bay Area"); setRole("all"); setSalary("any"); setSponsorship("any"); setWorkMode("Bay Area office"); }}>Clear all filters</button></div>}
+            {data && filteredJobs.length === 0 && <div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={19} /></div><h3>No roles match those filters</h3><p>Try a broader search or clear the city filter to see more local openings.</p><button type="button" onClick={() => { setSearch(""); chooseLocation(region, null); setRole("all"); setSalary("any"); setSponsorship("any"); setWorkMode("office"); }}>Clear all filters</button></div>}
             {visibleJobs.map((job) => <JobCard key={job.id} job={job} active={selectedJob === job.id} onSelect={() => { setSelectedJob(job.id); setActiveCity(job.city); }} />)}
             {visibleCount < filteredJobs.length && <button className="load-more-jobs" type="button" onClick={() => setVisibleCount((count) => count + 48)}>Show more roles</button>}
           </div>
@@ -266,9 +279,9 @@ export default function Home() {
         </div>
 
         <aside className={`map-panel ${mobileView === "map" ? "mobile-map-visible" : ""}`} aria-label="Map of jobs">
-          <div className="map-head"><div><span className="section-kicker">EXPLORE BY PLACE</span><h2>Work around here<span className="title-period">.</span></h2></div><span className="map-frame-label"><span /> SF + PENINSULA</span></div>
+          <div className="map-head"><div><span className="section-kicker">EXPLORE BY PLACE</span><h2>Work around here<span className="title-period">.</span></h2></div><span className="map-frame-label"><span /> {regions[region].name}</span></div>
           <div className="map-frame">
-            {workMode === "Remote option listed" ? <div className="map-loading">Check the employer posting for remote regions and requirements.</div> : data ? <MapLoader jobs={mapJobs} activeCity={activeCity} selectedJob={selectedJob} onCitySelect={(nextCity) => { setCity(nextCity); setActiveCity(nextCity); }} onJobSelect={(id) => setSelectedJob(id)} /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the Bay Area map"}</div>}
+            {workMode === "remote" ? <div className="map-loading">Check the employer posting for remote regions and requirements.</div> : data ? <MapLoader key={region} region={region} jobs={mapJobs} activeCity={activeCity} selectedJob={selectedJob} onCitySelect={(nextCity) => { setCity(nextCity); setActiveCity(nextCity); }} onJobSelect={(id) => setSelectedJob(id)} /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the map"}</div>}
             <div className="map-caption"><span><MapPin size={13} /> {groupsLabel(mapJobs)}</span><span>Pan · zoom · explore</span></div>
           </div>
           <div className="map-note"><div className="map-note-icon"><Compass size={16} /></div><p><strong>Your next chapter is closer than you think.</strong><span>Select a marker to explore roles. Pins show a sourced office or a city center.</span></p></div>
