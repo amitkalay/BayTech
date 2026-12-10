@@ -1,5 +1,5 @@
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
-import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
+import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
 
 export type ATS = "greenhouse" | "ashby" | "lever";
@@ -21,10 +21,9 @@ export type Job = {
   company: string;
   location: string;
   city: string;
-  region: Region;
   latitude: number;
   longitude: number;
-  workMode: "Bay Area office" | "Portland office" | "Remote option listed";
+  workMode: "Bay Area office" | "Remote option listed";
   category: "Software engineering" | "Forward deployed";
   department?: string;
   postedAt?: string;
@@ -115,10 +114,9 @@ function makeJob(
     company: company.name,
     location,
     city: city.name,
-    region: city.region,
     latitude: city.latitude,
     longitude: city.longitude,
-    workMode: workModeFor(city.region, remote),
+    workMode: remote ? "Remote option listed" : "Bay Area office",
     category,
     department: cleanText(input.department) || undefined,
     postedAt: input.postedAt,

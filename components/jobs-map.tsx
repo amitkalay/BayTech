@@ -3,12 +3,10 @@
 import { useEffect, useMemo } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap, ZoomControl } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { regions, type Region } from "@/lib/job-rules";
 import type { Job } from "@/lib/jobs";
 import { postingLocation } from "@/lib/job-view";
 
 type Props = {
-  region: Region;
   jobs: Job[];
   activeCity: string | null;
   selectedJob: string | null;
@@ -41,7 +39,7 @@ function MapResizer() {
   return null;
 }
 
-export default function JobsMap({ region, jobs, activeCity, selectedJob, onCitySelect, onJobSelect }: Props) {
+export default function JobsMap({ jobs, activeCity, selectedJob, onCitySelect, onJobSelect }: Props) {
   const groups = useMemo(() => {
     const grouped = new Map<string, Job[]>();
     for (const job of jobs) {
@@ -55,7 +53,7 @@ export default function JobsMap({ region, jobs, activeCity, selectedJob, onCityS
 
   return (
     <MapContainer
-      center={regions[region].center}
+      center={[37.61, -122.28]}
       zoom={9}
       minZoom={8}
       maxZoom={16}

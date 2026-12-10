@@ -1,8 +1,6 @@
 import type { Job } from "./jobs";
 
-export type Region = "bay" | "portland";
-
-const bayCities = [
+export const cities = [
   { name: "San Francisco", pattern: /san francisco|\bsf,? ca\b/i, latitude: 37.7749, longitude: -122.4194 },
   { name: "South San Francisco", pattern: /south san francisco/i, latitude: 37.6547, longitude: -122.4077 },
   { name: "San Bruno", pattern: /san bruno/i, latitude: 37.6305, longitude: -122.4111 },
@@ -15,29 +13,6 @@ const bayCities = [
   { name: "Menlo Park", pattern: /menlo park/i, latitude: 37.453, longitude: -122.1817 },
   { name: "Palo Alto", pattern: /palo alto/i, latitude: 37.4419, longitude: -122.143 },
   { name: "Mountain View", pattern: /mountain view/i, latitude: 37.3861, longitude: -122.0839 },
-];
-
-const portlandCities = [
-  { name: "Portland", pattern: /\bportland\b(?![ ,]+(?:maine|me)\b)/i, latitude: 45.52, longitude: -122.68 },
-  { name: "Beaverton", pattern: /\bbeaverton\b/i, latitude: 45.49, longitude: -122.8 },
-  { name: "Camas", pattern: /\bcamas\b/i, latitude: 45.59, longitude: -122.4 },
-  { name: "Hillsboro", pattern: /\bhillsboro\b(?![ ,]+(?:texas|tx)\b)/i, latitude: 45.52, longitude: -122.99 },
-  { name: "Lake Oswego", pattern: /\blake oswego\b/i, latitude: 45.42, longitude: -122.67 },
-  { name: "Salem", pattern: /\bsalem,? +(?:oregon|or)\b/i, latitude: 44.94, longitude: -123.04 },
-  { name: "Tigard", pattern: /\btigard\b/i, latitude: 45.43, longitude: -122.77 },
-  { name: "Tualatin", pattern: /\btualatin\b/i, latitude: 45.38, longitude: -122.76 },
-  { name: "Vancouver, WA", pattern: /\bvancouver,? +(?:washington|wa)\b/i, latitude: 45.64, longitude: -122.66 },
-  { name: "Wilsonville", pattern: /\bwilsonville\b/i, latitude: 45.3, longitude: -122.77 },
-];
-
-export const regions = {
-  bay: { name: "Bay Area", center: [37.61, -122.28] as [number, number], cities: bayCities },
-  portland: { name: "Portland", center: [45.38, -122.72] as [number, number], cities: portlandCities },
-};
-
-const cities = [
-  ...bayCities.map((city) => ({ ...city, region: "bay" as const })),
-  ...portlandCities.map((city) => ({ ...city, region: "portland" as const })),
 ];
 
 export function roleCategory(title: string): Job["category"] | null {
@@ -55,11 +30,6 @@ export function localCity(location: string) {
   return cities.find((city) => city.name === location) ??
     cities.find((city) => city.name === "South San Francisco" && city.pattern.test(location)) ??
     cities.find((city) => city.pattern.test(location));
-}
-
-export function workModeFor(region: Region, remote: boolean): Job["workMode"] {
-  if (remote) return "Remote option listed";
-  return region === "bay" ? "Bay Area office" : "Portland office";
 }
 
 export function isExplicitlyRemote(workplaceType?: string, isRemote?: boolean, location?: string, title?: string) {

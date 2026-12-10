@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isExplicitlyRemote, localCity, roleCategory, workModeFor } from "./job-rules";
+import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
 import type { Job, JobsResponse } from "./jobs";
 
 const SNAPSHOT_URL = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
@@ -88,7 +88,7 @@ function researchFor(
 ): JobResearch | undefined {
   const location = record(role?.location);
   const worksite = (Array.isArray(role?.worksites) ? role.worksites : []).map(record).find((site) =>
-    site?.region === city.region && site.city === city.name && string(site.address) && https(site.addressSource ?? site.source));
+    site?.region === "bay" && site.city === city.name && string(site.address) && https(site.addressSource ?? site.source));
   const singleOfficeLocation = officeCount === 1 && location?.precision === "street" ? location : undefined;
   const addressRecord = worksite ?? singleOfficeLocation;
   const addressSource = https(addressRecord?.addressSource ?? addressRecord?.source);
@@ -154,7 +154,7 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
     const city = location && localCity(location);
     const offices = Array.isArray(item?.offices) ? item.offices.map(record) : [];
     if (!id || extra !== undefined || id !== postingKey(provider, board, jobId) || !title || !company || !location ||
-        !applyUrl || !category || !city || !offices.some((office) => office?.region === city.region && office.city === city.name) ||
+        !applyUrl || !category || !city || !offices.some((office) => office?.region === "bay" && office.city === city.name) ||
         !string(item?.applicationEvidence)) continue;
 
     const role = record(roles[id]);
@@ -178,10 +178,9 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       company,
       location,
       city: city.name,
-      region: city.region,
       latitude: detail?.point?.[0] ?? city.latitude,
       longitude: detail?.point?.[1] ?? city.longitude,
-      workMode: workModeFor(city.region, remote),
+      workMode: remote ? "Remote option listed" : "Bay Area office",
       category,
       department: string(facts?.team) ?? string(facts?.department),
       applyUrl,

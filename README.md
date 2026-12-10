@@ -1,6 +1,6 @@
 # BayTech
 
-BayTech is a map-first job finder for software engineering and forward deployed engineering roles in San Francisco, the Peninsula, and the Portland area. It shows on-site and hybrid positions and links candidates to the employer's original application page.
+BayTech is a map-first job finder for software engineering and forward deployed engineering roles in San Francisco and the Peninsula. It shows on-site and hybrid positions and links candidates to the employer's original application page.
 
 ## Run locally
 
@@ -13,13 +13,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Job feeds
 
-The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/jobs.ts`. It keeps only engineering titles with an office location in San Francisco, the Peninsula, or the Portland area, and separates listings with an explicit remote option from the default office view. The remote filter covers postings already in BayTech’s regional feed. Employer location and eligibility terms are on the role details page. Some boards do not publish a work-arrangement field, so a local office location is shown without claiming a specific in-office schedule. Feed responses are cached for six hours; a scheduled GitHub Action requests `/api/jobs` every six hours to refresh the feeds. Job applications always go to the employer's own site.
+The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/jobs.ts`. It keeps only engineering titles with an office location in San Francisco or the Peninsula, and separates listings with an explicit remote option from the default office view. The remote filter covers postings already in BayTech’s regional feed. Employer location and eligibility terms are on the role details page. Some boards do not publish a work-arrangement field, so a local office location is shown without claiming a specific in-office schedule. Feed responses are cached for six hours; a scheduled GitHub Action requests `/api/jobs` every six hours to refresh the feeds. Job applications always go to the employer's own site.
 
 To add a company, add its public board name, ATS type, and display name to the `companies` list in `lib/jobs.ts`.
 
 ## Tech Job Hunt research
 
-`GET /api/jobs` reads the [published Tech Job Hunt research snapshot](https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/) server-side. It verifies the opening catalog hash and research release timestamp, then projects eligible Bay Area and Portland software engineering and forward deployed roles. Greenhouse, Ashby, and Lever posting IDs join the sources. A successfully loaded employer board owns its openings and application links, so a snapshot cannot bring back a posting removed by that board.
+`GET /api/jobs` reads the [published Tech Job Hunt research snapshot](https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/) server-side. It verifies the opening catalog hash and research release timestamp, then projects eligible San Francisco and Peninsula software engineering and forward deployed roles. Greenhouse, Ashby, and Lever posting IDs join the sources. A successfully loaded employer board owns its openings and application links, so a snapshot cannot bring back a posting removed by that board.
 
 Cards label openings from the snapshot with the audit date. Those openings stop appearing at the snapshot’s expiry unless a live board supplies them. Matched employer listings can still show dated research with its original sources. Company guidance is labeled separately from role-specific evidence. Practice prompts are suggested exercises. BayTech caches the regional projection for 30 minutes per server instance. If the snapshot is unavailable or malformed, the employer feeds continue to serve listings. No API token or database migration is required. To roll back the integration, revert the integration commit.
 
