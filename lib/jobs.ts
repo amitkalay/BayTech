@@ -35,7 +35,7 @@ export type Job = {
   descriptionSource?: string;
   employerExcerpt?: string;
   postedWorkplace?: string;
-  pay?: { ranges: PayRange[]; source: string; observedAt: string };
+  pay?: { ranges: PayRange[]; statement?: string; source: string; observedAt: string };
   sponsorship?: Sponsorship;
   equity?: EquityDisclosure;
 };

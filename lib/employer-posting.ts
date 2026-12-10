@@ -7,6 +7,7 @@ export type PostingEvidence = {
   description?: string;
   pay?: Job["pay"];
   equity?: Job["equity"];
+  via?: "api" | "posting-page";
 };
 
 type JsonObject = Record<string, unknown>;
@@ -50,6 +51,17 @@ function payRange(min: unknown, max: unknown, currency: unknown, unit: PayRange[
   return { min, max, currency, unit, label };
 }
 
+function publishedPayStatement(description: string) {
+  // Keep the employer's currency and cadence as written. Text disclosures are
+  // displayed as quotes and do not enter the annual USD salary filter.
+  const money = String.raw`(?:USD\s*|CAD\s*|US\$|CA\$|[$€£])\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?:\s*[kK])?`;
+  const payLine = new RegExp(
+    String.raw`\b(?:(?:annual|hourly|base|starting|expected|estimated|target)\s+){0,4}(?:salary|pay|compensation)(?:\s+(?:range|band))?\s*(?:(?:for|in) [^:$€£\n]{1,65}?\s*)?(?::|is|of|ranges? from|will be)?\s*${money}\s*(?:–|—|-|to)\s*${money}(?:\s*(?:USD|CAD|annually|per year|per hour|/year|/hour))?`,
+    "i",
+  );
+  return description.match(payLine)?.[0].trim();
+}
+
 export function projectEmployerPosting(provider: string, raw: unknown, source: string, observedAt: string): PostingEvidence {
   const posting = record(raw);
   let description = "";
@@ -86,9 +98,10 @@ export function projectEmployerPosting(provider: string, raw: unknown, source: s
     equity = compensation.equity;
   }
 
+  const statement = ranges.length ? undefined : publishedPayStatement(description);
   return {
     description: description || undefined,
-    pay: ranges.length ? { ranges, source, observedAt } : undefined,
+    pay: ranges.length || statement ? { ranges, statement, source, observedAt } : undefined,
     equity: equity ?? equityDisclosure(description, source),
   };
 }
@@ -120,21 +133,80 @@ export async function readAshbyBoard(board: string) {
   return jobs;
 }
 
+export function projectPostingMarkup(html: string, job: Job, source: string, observedAt: string): PostingEvidence | undefined {
+  const blocks = html.matchAll(/<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi);
+  for (const block of blocks) {
+    let decoded: unknown;
+    try { decoded = JSON.parse(block[1]); } catch { continue; }
+    const nodes = Array.isArray(decoded) ? decoded : [decoded, ...list(record(decoded)["@graph"])];
+    for (const node of nodes) {
+      const posting = record(node);
+      const types = [posting["@type"], ...list(posting["@type"])];
+      if (!types.includes("JobPosting") || htmlText(posting.title) !== job.title) continue;
+      const expiration = Date.parse(text(posting.validThrough));
+      if (Number.isFinite(expiration) && expiration < Date.parse(observedAt)) continue;
+      const id = sourceParts(job)?.id;
+      const publishedUrl = text(posting.url);
+      if (publishedUrl && id) {
+        try {
+          if (!new URL(publishedUrl, source).pathname.toLowerCase().split("/").includes(id)) continue;
+        } catch { continue; }
+      }
+
+      const salary = record(posting.baseSalary);
+      const value = record(salary.value);
+      const unit = value.unitText === "HOUR" ? "hour" : value.unitText === "YEAR" ? "year" : "unspecified";
+      const range = payRange(value.minValue ?? value.value, value.maxValue ?? value.value, salary.currency, unit, "Base salary");
+      const description = htmlText(posting.description);
+      const statement = range ? undefined : publishedPayStatement(description);
+      if (!description) continue;
+      return {
+        description,
+        via: "posting-page",
+        pay: range || statement ? { ranges: range ? [range] : [], statement, source, observedAt } : undefined,
+        equity: equityDisclosure(description, source),
+      };
+    }
+  }
+}
+
+async function readPostingPage(job: Job, parts: NonNullable<ReturnType<typeof sourceParts>>, observedAt: string) {
+  const { provider, board, id } = parts;
+  const leverHost = new URL(job.applyUrl).hostname === "jobs.eu.lever.co" ? "jobs.eu.lever.co" : "jobs.lever.co";
+  const source = provider === "greenhouse" ? `https://job-boards.greenhouse.io/${board}/jobs/${id}` :
+    provider === "lever" ? `https://${leverHost}/${board}/${id}` : `https://jobs.ashbyhq.com/${board}/${id}`;
+  const response = await fetch(source, {
+    headers: { Accept: "text/html" },
+    redirect: "error",
+    signal: AbortSignal.timeout(6_000),
+    next: { revalidate: 1800 },
+  });
+  if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
+  const html = await response.text();
+  if (html.length > 2_000_000) return;
+  return projectPostingMarkup(html, job, source, observedAt);
+}
+
+async function readPostingApi(job: Job, parts: NonNullable<ReturnType<typeof sourceParts>>, ashbyBoard?: Map<string, unknown>) {
+  const { provider, board, id } = parts;
+  if (provider === "ashby") return (ashbyBoard ?? await readAshbyBoard(board)).get(id);
+  if (provider === "greenhouse") {
+    const raw = await fetchPublished(`https://boards-api.greenhouse.io/v1/boards/${board}/jobs/${id}?pay_transparency=true`);
+    return String(record(raw).id) === id ? raw : undefined;
+  }
+  const apiHost = new URL(job.applyUrl).hostname === "jobs.eu.lever.co" ? "api.eu.lever.co" : "api.lever.co";
+  const raw = await fetchPublished(`https://${apiHost}/v0/postings/${board}/${id}`);
+  return record(raw).id === id ? raw : undefined;
+}
+
 export async function readEmployerPosting(job: Job, ashbyBoard?: Map<string, unknown>): Promise<PostingEvidence | undefined> {
   const parts = sourceParts(job);
   if (!parts) return;
-  const { provider, board, id } = parts;
-  let raw: unknown;
-  if (provider === "ashby") {
-    raw = (ashbyBoard ?? await readAshbyBoard(board)).get(id);
-  } else if (provider === "greenhouse") {
-    raw = await fetchPublished(`https://boards-api.greenhouse.io/v1/boards/${board}/jobs/${id}?pay_transparency=true`);
-    if (String(record(raw).id) !== id) return;
-  } else {
-    const hostname = new URL(job.applyUrl).hostname;
-    const apiHost = hostname === "jobs.eu.lever.co" ? "api.eu.lever.co" : "api.lever.co";
-    raw = await fetchPublished(`https://${apiHost}/v0/postings/${board}/${id}`);
-    if (record(raw).id !== id) return;
-  }
-  return raw ? projectEmployerPosting(provider, raw, job.applyUrl, new Date().toISOString()) : undefined;
+  const observedAt = new Date().toISOString();
+  const raw = await readPostingApi(job, parts, ashbyBoard).catch(() => undefined);
+  const primary = raw ? { ...projectEmployerPosting(parts.provider, raw, job.applyUrl, observedAt), via: "api" as const } : undefined;
+  if (primary?.description && primary.pay) return primary;
+  const fallback = await readPostingPage(job, parts, observedAt).catch(() => undefined);
+  if (!fallback) return primary;
+  return { ...fallback, description: primary?.description ?? fallback.description, via: primary?.description ? "api" : fallback.via, pay: primary?.pay ?? fallback.pay, equity: primary?.equity ?? fallback.equity };
 }

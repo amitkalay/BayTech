@@ -22,7 +22,7 @@ export function postingDetails(job: Job) {
   return {
     location: postingLocation(job),
     description: job.descriptionSource && job.description ? { text: job.description, source: job.descriptionSource } : undefined,
-    salary: job.pay ? { ...job.pay, text: job.pay.ranges.map(formatPayRange).join(" · ") } : undefined,
+    salary: job.pay ? { ...job.pay, text: job.pay.statement ?? job.pay.ranges.map(formatPayRange).join(" · ") } : undefined,
     sponsorship: job.sponsorship,
   };
 }

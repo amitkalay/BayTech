@@ -1,4 +1,4 @@
-import { projectEmployerPosting } from "../lib/employer-posting";
+import { projectEmployerPosting, projectPostingMarkup } from "../lib/employer-posting";
 import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -161,4 +161,29 @@ test("includes Lever requirements and closing text in the original order", () =>
     additionalPlain: "Apply online.",
   }, url, checkedAt);
   assert.match(evidence.description ?? "", /Build software\.\s+Requirements[\s\S]*Review code\.\s+Apply online\./);
+});
+
+test("surfaces an explicit employer pay quote without guessing currency or cadence", () => {
+  const role = projectSnapshot(release, research, worksites).jobs.get(id)!;
+  const evidence = projectEmployerPosting("ashby", {
+    descriptionPlain: "The base salary range for this position is $150,000–$180,000. Review code.",
+  }, url, checkedAt);
+  assert.equal(evidence.pay?.statement, "base salary range for this position is $150,000–$180,000");
+  assert.equal(matchesPostingEvidence({ ...role, pay: evidence.pay }, "posted", "any"), false);
+  assert.equal(projectEmployerPosting("ashby", { descriptionPlain: "Manage an annual budget of $150,000–$180,000." }, url, checkedAt).pay, undefined);
+});
+
+test("only accepts current structured markup for the exact employer role", () => {
+  const role = projectSnapshot(release, research, worksites).jobs.get(id)!;
+  const markup = {
+    "@type": "JobPosting", title: role.title, url,
+    description: "<p>Build &amp; ship.</p><p>Review code.</p>",
+    baseSalary: { currency: "USD", value: { unitText: "YEAR", minValue: 150000, maxValue: 180000 } },
+  };
+  const html = (value: object) => `<script type="application/ld+json">${JSON.stringify(value)}</script>`;
+  const evidence = projectPostingMarkup(html(markup), role, url, checkedAt);
+  assert.match(evidence?.description ?? "", /Build & ship\.\s+Review code\./);
+  assert.equal(evidence?.pay?.ranges[0].unit, "year");
+  assert.equal(projectPostingMarkup(html({ ...markup, url: url.replace("job-a", "job-b") }), role, url, checkedAt), undefined);
+  assert.equal(projectPostingMarkup(html({ ...markup, validThrough: "2020-01-01" }), role, url, checkedAt), undefined);
 });
