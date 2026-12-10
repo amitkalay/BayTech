@@ -186,6 +186,7 @@ function HomeResults({ region }: { region: Region }) {
   const selectedCityLabel = city ?? allCities;
   const activeFilterCount = Number(role !== "all") + Number(workMode !== officeMode) + Number(salary !== "any") + Number(sponsorship !== "any");
   const regionLabel = region === "portland" ? "Portland area" : "Bay Area";
+  const heroRegion = region === "portland" ? "Portland" : "Bay Area";
 
   function chooseCity(value: string) {
     const nextCity = value === allCities ? null : value;
@@ -210,17 +211,18 @@ function HomeResults({ region }: { region: Region }) {
       </header>
 
       <section className="intro" id="top">
-        <div className="eyebrow"><Sparkles size={13} /> The {regionLabel} engineering index</div>
+        <div className="hero-signal" aria-hidden="true"><span /><span /><i /><i /></div>
+        <div className="eyebrow"><Sparkles size={13} /> Employer-direct · Curated daily</div>
         <div className="intro-row">
           <div>
-            <h1>{regionLabel} engineering jobs.<br /><span>Mapped to the office.</span></h1>
-            <p className="intro-copy">Search verified openings. Compare location, salary, and sponsorship before you apply.</p>
+            <h1>The best {heroRegion}<br /><span>engineering jobs, mapped.</span></h1>
+            <p className="intro-copy">Verified openings, employer-published pay, and a clear view of where the work actually happens.</p>
           </div>
-          <div className="intro-note"><strong>{data ? data.jobs.length.toLocaleString() : "—"}</strong><span>current roles<br />across {regionLabel}</span></div>
+          <div className="intro-note"><strong>{data ? data.jobs.length.toLocaleString() : "—"}</strong><span>current opportunities<br />across {regionLabel}</span></div>
         </div>
         <div className="search-bar">
           <Search size={18} strokeWidth={1.8} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Role, company, or skill" aria-label="Search by role, company, or skill" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Title, company, or skill" aria-label="Search by title, company, or skill" />
           {search && <button className="clear-search" type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={15} /></button>}
           <div className="search-separator" />
           <div className="city-select-wrap">
@@ -229,9 +231,9 @@ function HomeResults({ region }: { region: Region }) {
             </button>
             {cityMenuOpen && <div className="city-menu">{cityOptions.map((option) => <button key={option} type="button" aria-pressed={selectedCityLabel === option} onClick={() => chooseCity(option)}>{option}{selectedCityLabel === option && <Check size={14} />}</button>)}</div>}
           </div>
-          <button className="search-action" type="button" onClick={() => { setView("list"); document.querySelector(".discovery")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Show matching roles"><span>Show roles</span><ArrowRight size={17} /></button>
+          <button className="search-action" type="button" onClick={() => { setView("list"); document.querySelector(".discovery")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Explore matching jobs"><span>Explore jobs</span><ArrowRight size={17} /></button>
         </div>
-        <div className="intro-underbar"><span><Check size={13} /> Direct from employer career pages</span><span><Clock3 size={13} /> Refreshed every 6 hours</span><span><BriefcaseBusiness size={13} /> No reposts. No middlemen.</span></div>
+        <div className="intro-underbar"><span><Check size={13} /> Employer career pages only</span><span><Clock3 size={13} /> Refreshed every 6 hours</span><span><BriefcaseBusiness size={13} /> Real offices. No reposts.</span></div>
       </section>
 
       <section className="discovery" aria-label="Job listings and map">
