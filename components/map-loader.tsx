@@ -6,7 +6,7 @@ import type JobsMap from "@/components/jobs-map";
 
 const Map = dynamic(() => import("@/components/jobs-map"), {
   ssr: false,
-  loading: () => <div className="map-loading"><span className="map-loading-dot" />Preparing the Bay Area map</div>,
+  loading: () => <div className="map-loading"><span className="map-loading-dot" />Preparing the map</div>,
 });
 
 export default function MapLoader(props: ComponentProps<typeof JobsMap>) {

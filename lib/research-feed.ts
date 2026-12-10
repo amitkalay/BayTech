@@ -1,6 +1,6 @@
 import { equityDisclosure } from "./compensation";
 import { createHash } from "node:crypto";
-import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
+import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
 import type { Job, JobsResponse } from "./jobs";
 
 const SNAPSHOT_URL = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
@@ -89,7 +89,7 @@ function researchFor(
 ): JobResearch | undefined {
   const location = record(role?.location);
   const worksite = (Array.isArray(role?.worksites) ? role.worksites : []).map(record).find((site) =>
-    site?.region === "bay" && site.city === city.name && string(site.address) && https(site.addressSource ?? site.source));
+    site?.region === city.region && site.city === city.name && string(site.address) && https(site.addressSource ?? site.source));
   const singleOfficeLocation = officeCount === 1 && location?.precision === "street" ? location : undefined;
   const addressRecord = worksite ?? singleOfficeLocation;
   const addressSource = https(addressRecord?.addressSource ?? addressRecord?.source);
@@ -128,7 +128,7 @@ function researchFor(
   return { reviewedAt, address, addressSource: address ? addressSource : undefined, point, responsibility, listingSource, prep, interview, signals: distinctSignals.slice(0, 3) };
 }
 
-export function projectSnapshot(openingData: unknown, researchData: unknown, worksiteData: unknown): Snapshot {
+export function projectSnapshot(openingData: unknown, researchData: unknown, worksiteData: unknown, region: Region = "bay"): Snapshot {
   const openings = record(openingData);
   const research = record(researchData);
   const roles = record(research?.roles);
@@ -152,10 +152,10 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
     const location = string(item?.location);
     const applyUrl = https(item?.applyUrl);
     const category = title && roleCategory(title);
-    const city = location && localCity(location);
+    const city = location && localCity(location, region);
     const offices = Array.isArray(item?.offices) ? item.offices.map(record) : [];
     if (!id || extra !== undefined || id !== postingKey(provider, board, jobId) || !title || !company || !location ||
-        !applyUrl || !category || !city || !offices.some((office) => office?.region === "bay" && office.city === city.name) ||
+        !applyUrl || !category || !city || !offices.some((office) => office?.region === city.region && office.city === city.name) ||
         !string(item?.applicationEvidence)) continue;
 
     const role = record(roles[id]);
@@ -181,9 +181,10 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       company,
       location,
       city: city.name,
+      region: city.region,
       latitude: detail?.point?.[0] ?? city.latitude,
       longitude: detail?.point?.[1] ?? city.longitude,
-      workMode: remote ? "Remote option listed" : "Bay Area office",
+      workMode: workModeFor(city.region, remote),
       category,
       department: string(facts?.team) ?? string(facts?.department),
       applyUrl,
@@ -197,11 +198,12 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
   return { reviewedAt, expiresAt: Date.parse(expiry), jobs };
 }
 
-export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot: Snapshot | null, now: number): Pick<JobsResponse, "jobs" | "research"> {
+export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot: Snapshot | null, now: number, region: Region = "bay", withdrawn?: Record<string, { observedAt: string }>): Pick<JobsResponse, "jobs" | "research"> {
   const jobs = new Map<string, Job>();
   let enriched = 0;
   let added = 0;
   for (const job of live) {
+    if (job.region !== region) continue;
     const key = job.sourceId ?? job.id;
     if (jobs.has(key)) continue;
     const match = snapshot?.jobs.get(key);
@@ -223,7 +225,9 @@ export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot:
 
   if (snapshot && now < snapshot.expiresAt) {
     for (const [id, job] of snapshot.jobs) {
-      if (jobs.has(id) || healthyBoards.has(id.slice(0, id.lastIndexOf(":")))) continue;
+      if (job.region !== region || jobs.has(id) || healthyBoards.has(id.slice(0, id.lastIndexOf(":")))) continue;
+      const withdrawal = withdrawn?.[id];
+      if (withdrawal && Date.parse(withdrawal.observedAt) >= Date.parse(job.checkedAt ?? "")) continue;
       jobs.set(id, job);
       added++;
     }
@@ -256,15 +260,20 @@ async function loadSnapshot() {
   const research = JSON.parse(researchBody);
   if (createHash("sha256").update(openingsBody).digest("hex") !== coverage?.catalogHash ||
       research?.reviewedAt !== coverage?.researchReviewedAt) throw new Error("Research snapshot release mismatch");
-  return projectSnapshot(JSON.parse(openingsBody), research, JSON.parse(worksitesBody));
+  const openings = JSON.parse(openingsBody);
+  const worksites = JSON.parse(worksitesBody);
+  return {
+    bay: projectSnapshot(openings, research, worksites, "bay"),
+    portland: projectSnapshot(openings, research, worksites, "portland"),
+  };
 }
 
 // Cache only the projected rows. Concurrent requests share a refresh per server instance.
-let cached: { nextRefreshAt: number; snapshot: Snapshot } | undefined;
-let pending: Promise<Snapshot | null> | undefined;
+let cached: { nextRefreshAt: number; snapshot: Record<Region, Snapshot> } | undefined;
+let pending: Promise<Record<Region, Snapshot> | null> | undefined;
 let retryAt = 0;
 
-export async function getResearchSnapshot() {
+async function getResearchSnapshots() {
   const now = Date.now();
   if (cached && cached.nextRefreshAt > now) return cached.snapshot;
   if (pending) return pending;
@@ -279,4 +288,8 @@ export async function getResearchSnapshot() {
     return cached?.snapshot ?? null;
   }).finally(() => { pending = undefined; });
   return pending;
+}
+
+export async function getResearchSnapshot(region: Region) {
+  return (await getResearchSnapshots())?.[region] ?? null;
 }

@@ -1,6 +1,7 @@
+import compensationCatalog from "../data/published-compensation.json";
 import { ashbyCompensation, equityDisclosure, type EquityDisclosure } from "./compensation";
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
-import { isExplicitlyRemote, localCity, roleCategory } from "./job-rules";
+import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
 
 export type ATS = "greenhouse" | "ashby" | "lever";
@@ -22,9 +23,10 @@ export type Job = {
   company: string;
   location: string;
   city: string;
+  region: Region;
   latitude: number;
   longitude: number;
-  workMode: "Bay Area office" | "Remote option listed";
+  workMode: "Bay Area office" | "Portland office" | "Remote option listed";
   category: "Software engineering" | "Forward deployed";
   department?: string;
   postedAt?: string;
@@ -33,7 +35,7 @@ export type Job = {
   descriptionSource?: string;
   employerExcerpt?: string;
   postedWorkplace?: string;
-  pay?: { ranges: PayRange[]; source: string; observedAt: string };
+  pay?: { ranges: PayRange[]; statement?: string; source: string; observedAt: string };
   sponsorship?: Sponsorship;
   equity?: EquityDisclosure;
 };
@@ -80,6 +82,16 @@ export const companies: Company[] = [
   { name: "ElevenLabs", ats: "ashby", board: "elevenlabs" },
 ];
 
+const portlandCompanies: Company[] = [
+  { name: "Agility Robotics", ats: "greenhouse", board: "agilityrobotics" },
+  { name: "Mercury", ats: "greenhouse", board: "mercury" },
+  { name: "Panthalassa", ats: "greenhouse", board: "panthalassa" },
+  { name: "Schrödinger", ats: "greenhouse", board: "schrdinger" },
+  { name: "ZoomInfo", ats: "greenhouse", board: "zoominfo" },
+  { name: "DAT Freight & Analytics", ats: "greenhouse", board: "datsolutions" },
+  { name: "C1", ats: "ashby", board: "c1" },
+];
+
 function cleanText(value?: string) {
   return (value ?? "").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
     .replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&#39;|&apos;/gi, "'")
@@ -101,10 +113,11 @@ function makeJob(
     description?: string;
     compensation?: unknown;
   },
+  region: Region,
 ): Job | null {
   const title = cleanText(input.title);
   const location = cleanText(input.location);
-  const city = localCity(location);
+  const city = localCity(location, region);
   const category = roleCategory(title);
   if (!city || !category || !input.url) return null;
   const remote = isExplicitlyRemote(input.workplaceType, input.isRemote, location, title);
@@ -118,9 +131,10 @@ function makeJob(
     company: company.name,
     location,
     city: city.name,
+    region: city.region,
     latitude: city.latitude,
     longitude: city.longitude,
-    workMode: remote ? "Remote option listed" : "Bay Area office",
+    workMode: workModeFor(city.region, remote),
     category,
     department: cleanText(input.department) || undefined,
     postedAt: input.postedAt,
@@ -145,7 +159,7 @@ async function fetchJson(url: string, includeContent = false) {
   return response.json();
 }
 
-async function fetchCompany(company: Company, includeContent = false): Promise<Job[]> {
+async function fetchCompany(company: Company, region: Region, includeContent = false): Promise<Job[]> {
     if (company.ats === "greenhouse") {
       const url = `https://boards-api.greenhouse.io/v1/boards/${company.board}/jobs`;
       const data = await fetchJson(includeContent ? `${url}?content=true` : url, includeContent);
@@ -161,7 +175,7 @@ async function fetchCompany(company: Company, includeContent = false): Promise<J
           department: departments,
           postedAt: (job.first_published ?? job.updated_at) as string | undefined,
           description: job.content as string,
-        });
+        }, region);
       }).filter((job: Job | null): job is Job => Boolean(job));
     }
     if (company.ats === "ashby") {
@@ -179,7 +193,7 @@ async function fetchCompany(company: Company, includeContent = false): Promise<J
         postedAt: job.publishedAt as string | undefined,
         description: (job.descriptionPlain ?? job.descriptionHtml ?? job.description) as string | undefined,
         compensation: job.compensation,
-      })).filter((job: Job | null): job is Job => Boolean(job));
+      }, region)).filter((job: Job | null): job is Job => Boolean(job));
     }
     const data = await fetchJson(`https://api.lever.co/v0/postings/${company.board}?mode=json`);
     if (!Array.isArray(data)) throw new Error("Invalid employer feed");
@@ -194,7 +208,7 @@ async function fetchCompany(company: Company, includeContent = false): Promise<J
         department: categories?.team ?? categories?.department,
         postedAt: typeof job.createdAt === "number" ? new Date(job.createdAt).toISOString() : undefined,
         description: job.descriptionPlain as string | undefined,
-      });
+      }, region);
     }).filter((job: Job | null): job is Job => Boolean(job));
 }
 
@@ -202,15 +216,16 @@ async function fetchCompany(company: Company, includeContent = false): Promise<J
 // Greenhouse feeds exceed Next's fetch cache limit, so cache the projected jobs.
 const detailedBoards = new Map<string, { expiresAt: number; jobs: Promise<Job[]> }>();
 
-function companyJobs(company: Company): Promise<Job[]> {
-  if (!company.includeContent) return fetchCompany(company);
-  const cached = detailedBoards.get(company.board);
+function companyJobs(company: Company, region: Region): Promise<Job[]> {
+  if (!company.includeContent) return fetchCompany(company, region);
+  const cacheKey = `${region}:${company.board}`;
+  const cached = detailedBoards.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.jobs;
-  const jobs = fetchCompany(company, true).catch(() => {
-    detailedBoards.delete(company.board);
-    return fetchCompany(company);
+  const jobs = fetchCompany(company, region, true).catch(() => {
+    detailedBoards.delete(cacheKey);
+    return fetchCompany(company, region);
   });
-  detailedBoards.set(company.board, { expiresAt: Date.now() + 21_600_000, jobs });
+  detailedBoards.set(cacheKey, { expiresAt: Date.now() + 21_600_000, jobs });
   return jobs;
 }
 
@@ -219,25 +234,45 @@ function ashbyId(value: unknown) {
   return value.match(/\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\/application)?\/?(?:[?#]|$)/i)?.[1];
 }
 
-export async function getJobs(): Promise<JobsResponse> {
+export async function getJobs(region: Region = "bay"): Promise<JobsResponse> {
+  const boards = region === "portland" ? [...companies, ...portlandCompanies] : companies;
   const [results, snapshot] = await Promise.all([
-    Promise.all(companies.map(async (company) => {
+    Promise.all(boards.map(async (company) => {
       try {
-        return { jobs: await companyJobs(company), healthy: true, company };
+        return { jobs: await companyJobs(company, region), healthy: true, company };
       } catch {
         return { jobs: [], healthy: false, company };
       }
     })),
-    getResearchSnapshot(),
+    getResearchSnapshot(region),
   ]);
   const healthy = results.filter((result) => result.healthy);
   const healthyBoards = new Set(healthy.map(({ company }) => `${company.ats}:${company.board.toLowerCase()}`));
-  const jobs = results.flatMap((result) => result.jobs);
-  const merged = mergeResearch(jobs, healthyBoards, snapshot, Date.now());
+  const published = compensationCatalog as {
+    observedAt?: string;
+    roles?: Record<string, Pick<Job, "pay" | "equity">>;
+    withdrawn?: Record<string, { observedAt: string }>;
+  };
+  const now = Date.now();
+  const observed = Date.parse(published.observedAt ?? "");
+  const recent = observed <= now && now - observed < 3 * 86_400_000;
+  const disclosures = recent ? published.roles : undefined;
+  const withdrawn = recent ? published.withdrawn : undefined;
+  const jobs = results.flatMap((result) => result.jobs.map((job) => {
+    const disclosure = job.sourceId ? disclosures?.[job.sourceId] : undefined;
+    return disclosure ? { ...job, pay: job.pay ?? disclosure.pay, equity: job.equity ?? disclosure.equity } : job;
+  }));
+  const merged = mergeResearch(jobs, healthyBoards, snapshot, now, region, withdrawn);
+  if (disclosures) {
+    merged.jobs = merged.jobs.map((job) => {
+      const disclosure = job.source === "snapshot" && job.sourceId ? disclosures[job.sourceId] : undefined;
+      return disclosure ? { ...job, pay: disclosure.pay ?? job.pay, equity: disclosure.equity ?? job.equity } : job;
+    });
+  }
   merged.jobs.sort((a, b) => (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0));
   return {
     ...merged,
     refreshedAt: new Date().toISOString(),
-    sources: { total: companies.length, healthy: healthy.length },
+    sources: { total: boards.length, healthy: healthy.length },
   };
 }

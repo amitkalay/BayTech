@@ -1,3 +1,4 @@
+import { projectEmployerPosting, projectPostingMarkup, sourceParts } from "../lib/employer-posting";
 import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -131,4 +132,70 @@ test("reads separate structured salary and equity tiers from an employer board",
   assert.deepEqual(equity, { text: "0.1%–0.25% (San Francisco)", source: url });
   const offered = ashbyCompensation({ summaryComponents: [{ compensationType: "EquityPercentage" }] }, url, checkedAt);
   assert.deepEqual(offered.equity, { text: "Equity offered", source: url });
+});
+
+test("keeps Portland listings behind the Portland feed request", () => {
+  const portland = { ...opening, location: "Hillsboro, OR", offices: [{ city: "Hillsboro", region: "portland" }] };
+  const snapshot = projectSnapshot({ ...release, items: [portland] }, research, worksites, "portland");
+  assert.equal(mergeResearch([], new Set(), snapshot, now).jobs.length, 0);
+  const [role] = mergeResearch([], new Set(), snapshot, now, "portland").jobs;
+  assert.equal(role.city, "Hillsboro");
+  assert.equal(role.workMode, "Portland office");
+});
+
+test("preserves employer wording and the explicitly hourly cadence", () => {
+  const evidence = projectEmployerPosting("greenhouse", {
+    content: "&lt;h2&gt;What you’ll do&lt;/h2&gt;&lt;p&gt;Build &amp; ship software.&lt;/p&gt;&lt;p&gt;Review your work.&lt;/p&gt;",
+    pay_input_ranges: [{ min_cents: 6000, max_cents: 7000, currency_type: "USD", title: "Hourly pay" }],
+  }, url, checkedAt);
+  assert.match(evidence.description ?? "", /What you’ll do\s+Build & ship software\.\s+Review your work\./);
+  assert.deepEqual(evidence.pay?.ranges, [{ min: 60, max: 70, currency: "USD", unit: "hour", label: "Hourly pay" }]);
+  const row = projectSnapshot(release, research, worksites).jobs.get(id)!;
+  assert.equal(matchesPostingEvidence({ ...row, pay: evidence.pay }, "posted", "any"), false);
+});
+
+test("includes Lever requirements and closing text in the original order", () => {
+  const evidence = projectEmployerPosting("lever", {
+    descriptionPlain: "Build software.",
+    lists: [{ text: "Requirements", content: "<li>Review code.</li>" }],
+    additionalPlain: "Apply online.",
+  }, url, checkedAt);
+  assert.match(evidence.description ?? "", /Build software\.\s+Requirements[\s\S]*Review code\.\s+Apply online\./);
+});
+
+test("surfaces an explicit employer pay quote without guessing currency or cadence", () => {
+  const role = projectSnapshot(release, research, worksites).jobs.get(id)!;
+  const evidence = projectEmployerPosting("ashby", {
+    descriptionPlain: "The base salary range for this position is $150,000–$180,000. Review code.",
+  }, url, checkedAt);
+  assert.equal(evidence.pay?.statement, "base salary range for this position is $150,000–$180,000");
+  assert.equal(matchesPostingEvidence({ ...role, pay: evidence.pay }, "posted", "any"), false);
+  assert.equal(projectEmployerPosting("ashby", { descriptionPlain: "Manage an annual budget of $150,000–$180,000." }, url, checkedAt).pay, undefined);
+});
+
+test("only accepts current structured markup for the exact employer role", () => {
+  const role = projectSnapshot(release, research, worksites).jobs.get(id)!;
+  const markup = {
+    "@type": "JobPosting", title: role.title, url,
+    description: "<p>Build &amp; ship.</p><p>Review code.</p>",
+    baseSalary: { currency: "USD", value: { unitText: "YEAR", minValue: 150000, maxValue: 180000 } },
+  };
+  const html = (value: object) => `<script type="application/ld+json">${JSON.stringify(value)}</script>`;
+  const evidence = projectPostingMarkup(html(markup), role, url, checkedAt);
+  assert.match(evidence?.description ?? "", /Build & ship\.\s+Review code\./);
+  assert.equal(evidence?.pay?.ranges[0].unit, "year");
+  assert.equal(projectPostingMarkup(html({ ...markup, url: url.replace("job-a", "job-b") }), role, url, checkedAt), undefined);
+  assert.equal(projectPostingMarkup(html({ ...markup, validThrough: "2020-01-01" }), role, url, checkedAt), undefined);
+});
+
+test("uses the employer-published board casing and excludes withdrawn snapshot roles", () => {
+  const snapshot = projectSnapshot(release, research, worksites);
+  const row = snapshot.jobs.get(id)!;
+  assert.equal(sourceParts({ ...row, applyUrl: url.replace("/acme/", "/Acme/") })?.board, "Acme");
+  const withdrawn = { [id]: { observedAt: new Date(now).toISOString() } };
+  const oldStatus = { [id]: { observedAt: new Date(Date.parse(checkedAt) - 1000).toISOString() } };
+  assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", withdrawn).jobs.length, 0);
+  assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", withdrawn).research?.added, 0);
+  assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", oldStatus).jobs.length, 1);
+  assert.equal(mergeResearch([{ ...row, source: "employer" }], new Set(), snapshot, now, "bay", withdrawn).jobs.length, 1);
 });
