@@ -12,11 +12,9 @@ import {
   ChevronDown,
   Clock3,
   List,
-  Mail,
   Map,
   MapPin,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   X,
@@ -28,7 +26,6 @@ import { regions, requestedRegion, workModeFor, type Region } from "@/lib/job-ru
 import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
-type SignupStatus = "idle" | "submitting" | "success" | "error";
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
@@ -165,11 +162,6 @@ function HomeResults({ region }: { region: Region }) {
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(48);
-  const [signupOpen, setSignupOpen] = useState(false);
-  const [signupEmail, setSignupEmail] = useState("");
-  const [conciergeInterest, setConciergeInterest] = useState(false);
-  const [signupStatus, setSignupStatus] = useState<SignupStatus>("idle");
-  const [signupError, setSignupError] = useState("");
   const mapSelection = useRef<string | null>(null);
 
   useEffect(() => {
@@ -189,20 +181,6 @@ function HomeResults({ region }: { region: Region }) {
       .catch(() => { if (mounted) setLoadError(true); });
     return () => { mounted = false; };
   }, [region]);
-
-  useEffect(() => {
-    if (!signupOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSignupOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [signupOpen]);
 
   const filteredJobs = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -237,53 +215,6 @@ function HomeResults({ region }: { region: Region }) {
     setCityMenuOpen(false);
   }
 
-  function openSignup() {
-    setSignupStatus("idle");
-    setSignupError("");
-    setSignupOpen(true);
-  }
-
-  function openConciergeSignup() {
-    setConciergeInterest(true);
-    openSignup();
-  }
-
-  async function submitSignup(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSignupStatus("submitting");
-    setSignupError("");
-
-    try {
-      const response = await fetch("/api/signups", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email: signupEmail,
-          concierge: conciergeInterest,
-          region,
-          preferences: { search, city, role, salary, sponsorship, workMode },
-        }),
-      });
-      const result = await response.json() as { ok?: boolean; id?: string; error?: string };
-      if (!response.ok || !result.ok) throw new Error(result.error || "We couldn’t save that just now.");
-
-      try {
-        window.localStorage.setItem("baytech-job-brief", JSON.stringify({
-          id: result.id,
-          email: signupEmail.trim().toLowerCase(),
-          concierge: conciergeInterest,
-          savedAt: new Date().toISOString(),
-        }));
-      } catch {
-        // The server has already accepted the signup; local receipt storage is optional.
-      }
-      setSignupStatus("success");
-    } catch (error) {
-      setSignupStatus("error");
-      setSignupError(error instanceof Error ? error.message : "We couldn’t save that just now.");
-    }
-  }
-
   return (
     <main className="app-shell">
       <header className="site-header">
@@ -295,8 +226,6 @@ function HomeResults({ region }: { region: Region }) {
         </a>
         <div className="header-right">
           <span className="live-indicator"><i /> Live company listings</span>
-          <button className="header-concierge" type="button" onClick={openConciergeSignup}><Sparkles size={13} /> Application concierge <strong>$100/mo</strong></button>
-          <a className="header-link" href="https://github.com/amitkalay/BayTech" target="_blank" rel="noreferrer">How it works <ArrowUpRight size={14} /></a>
         </div>
       </header>
 
@@ -323,7 +252,7 @@ function HomeResults({ region }: { region: Region }) {
           </div>
           <button className="search-action" type="button" onClick={() => { setView("list"); document.querySelector(".discovery")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="Explore matching jobs"><span>Explore jobs</span><ArrowRight size={17} /></button>
         </div>
-        <div className="intro-underbar"><span><Check size={13} /> Employer career pages only</span><span><Clock3 size={13} /> Refreshed every 6 hours</span><span><BriefcaseBusiness size={13} /> Real offices. No reposts.</span><button className="job-alert-button" type="button" onClick={openSignup}><Mail size={14} /> Email me the best matches <ArrowRight size={14} /></button></div>
+        <div className="intro-underbar"><span><Check size={13} /> Employer career pages only</span><span><Clock3 size={13} /> Refreshed every 6 hours</span><span><BriefcaseBusiness size={13} /> Real offices. No reposts.</span></div>
       </section>
 
       <section className="discovery" aria-label="Job listings and map">
@@ -413,41 +342,6 @@ function HomeResults({ region }: { region: Region }) {
           )}
         </div>
       </section>
-
-      {signupOpen && (
-        <div className="signup-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignupOpen(false); }}>
-          <section className="signup-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-title">
-            <button className="signup-close" type="button" onClick={() => setSignupOpen(false)} aria-label="Close"><X size={18} /></button>
-            {signupStatus === "success" ? (
-              <div className="signup-success" aria-live="polite">
-                <span className="success-mark"><Check size={24} /></span>
-                <p className="signup-kicker">YOUR JOB BRIEF IS SAVED</p>
-                <h2 id="signup-title">We’ll keep the noise out.</h2>
-                <p>We’ll email you when a role is genuinely worth your attention.</p>
-                {conciergeInterest && <div className="success-note"><strong>Application concierge noted.</strong> We’ll also email a short questionnaire about your experience, preferences, and approval rules. The service is $100/month only if you review the process and choose to start. No payment was collected.</div>}
-                <button className="signup-submit" type="button" onClick={() => setSignupOpen(false)}>Explore the live roles</button>
-              </div>
-            ) : (
-              <form onSubmit={submitSignup}>
-                <p className="signup-kicker">A BETTER JOB ALERT</p>
-                <h2 id="signup-title">Get the best roles in your inbox.</h2>
-                <p className="signup-intro">A short, curated email when a role is worth your attention. No daily noise.</p>
-                <label className="email-field">Email address
-                  <input type="email" value={signupEmail} onChange={(event) => setSignupEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" autoFocus required maxLength={254} />
-                </label>
-                <label className="concierge-option">
-                  <input type="checkbox" checked={conciergeInterest} onChange={(event) => setConciergeInterest(event.target.checked)} />
-                  <span><strong>Application concierge <em>$100/month</em></strong><small>Want help turning the right matches into polished applications? Join the early-access list. We’ll learn your background and approval preferences before anything begins.</small></span>
-                </label>
-                <div className="no-charge"><ShieldCheck size={17} /><span><strong>No charge today.</strong> If you select concierge, we’ll email a short questionnaire first—no checkout and no automatic enrollment.</span></div>
-                {signupStatus === "error" && <p className="signup-error" role="alert">{signupError}</p>}
-                <button className="signup-submit" type="submit" disabled={signupStatus === "submitting"}>{signupStatus === "submitting" ? "Saving your brief…" : "Save my job brief"}<ArrowRight size={16} /></button>
-                <p className="signup-fineprint">One useful email at a time. Unsubscribe whenever you like.</p>
-              </form>
-            )}
-          </section>
-        </div>
-      )}
 
       <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Better information. Better applications.</span><span className="footer-refresh"><span /> Updated from employer career boards every 6 hours</span></footer>
     </main>
