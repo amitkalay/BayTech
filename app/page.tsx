@@ -345,7 +345,7 @@ function HomeResults({ region }: { region: Region }) {
         </div>
       </section>
 
-      <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Better information. Better applications.</span><span className="footer-refresh"><span /> Updated from employer career boards every 6 hours</span></footer>
+      <footer className="site-footer"><span>baytech<span className="brand-dot">.</span>jobs</span><span>Better information. Better applications.</span><span className="footer-legal"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></span><span className="footer-refresh"><span /> Updated from employer career boards every 6 hours</span></footer>
     </main>
   );
 }

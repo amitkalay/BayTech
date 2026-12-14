@@ -282,6 +282,7 @@ export default function AccountPage() {
     <main className="account-page">
       <nav className="role-detail-nav"><Link href="/" className="role-detail-brand">baytech<span>.</span></Link><Link href="/">← All roles</Link></nav>
       <Suspense fallback={<p className="account-loading">Loading your account…</p>}><AccountDetails /></Suspense>
+      <p className="account-note account-legal">By signing in you agree to the <Link href="/terms">Terms of service</Link> and <Link href="/privacy">Privacy policy</Link>.</p>
     </main>
   );
 }
