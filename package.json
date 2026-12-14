@@ -10,6 +10,8 @@
     "sync:pay": "sh scripts/sync-posting-pay.sh"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "html-to-text": "^10.0.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.80.0",

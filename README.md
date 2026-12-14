@@ -22,6 +22,36 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 The service-role key is used only by `/api/signups` and must never be exposed to the browser. Row-level security remains enabled with no public policies. `NEXT_PUBLIC_SUPABASE_URL` may supply the project URL, but the service-role key must remain server-only. `BAYTECH_SIGNUP_WEBHOOK_URL` and `BAYTECH_SIGNUP_WEBHOOK_SECRET` are supported as a temporary server-side fallback when Supabase is not configured. The concierge checkbox records interest only; the site does not collect payment or enroll anyone automatically.
 
+## Accounts and weekly auto-apply
+
+Candidates sign in with Google through Supabase Auth at `/account`. Each account stores the Google email (required, read-only), an optional LinkedIn profile link, an optional resume (PDF or Word, up to 5 MB, in the private `resumes` storage bucket), and matching preferences.
+
+When a candidate turns on weekly auto-apply, a Vercel Cron job (`/api/cron/auto-apply`, Mondays 16:00 UTC) queues their top matching roles: 5 per week by default, configurable from 1 to 10. Matches use the candidate's region, role type, keywords, salary floor, sponsorship need and remote preference, then rank by keyword hits and recency. Candidates can also fill the week's remaining picks right away from their account page.
+
+Every pick is recorded in `applications`, with unique constraints on the posting ID and on a company + title + city fingerprint, so a candidate is never queued twice for the same role or for a repost of it. Skipped picks stay recorded. Greenhouse, Ashby and Lever accept application submissions only with the employer's own API key, so picks are queued as "Ready to submit": the candidate opens each pick, finishes it on the employer's site, and marks it submitted.
+
+Setup:
+
+1. Apply `supabase/migrations/20261214000000_accounts_auto_apply.sql`.
+2. In Supabase, enable the Google provider (Authentication → Sign In / Providers) with a Google OAuth client, and add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs.
+3. In Google Cloud, create a Web OAuth client with the redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. While the Google app's publishing status is "Testing", only listed test users can sign in; publishing it requires a home page and privacy policy on Google's Branding page.
+4. Set these environment variables:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key   # server only
+CRON_SECRET=a-long-random-string                  # Vercel sends it to the cron route
+```
+
+To run the auto-apply tests:
+
+```bash
+test_dir=$(mktemp -d)
+npx tsc node_modules/next/types/global.d.ts tests/auto-apply.test.ts --strict --esModuleInterop --target es2022 --module commonjs --resolveJsonModule --skipLibCheck --outDir "$test_dir"
+NODE_PATH="$PWD/node_modules" node --test "$test_dir/tests/auto-apply.test.js"
+```
+
 ## Job feeds
 
 The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/jobs.ts`. It keeps only engineering titles with an office location in San Francisco or the Peninsula, and separates listings with an explicit remote option from the default office view. The remote filter covers postings already in BayTech’s regional feed. Employer location and eligibility terms are on the role details page. Some boards do not publish a work-arrangement field, so a local office location is shown without claiming a specific in-office schedule. Feed responses are cached for six hours; a scheduled GitHub Action requests `/api/jobs` every six hours to refresh the feeds. Job applications always go to the employer's own site.

@@ -3,6 +3,15 @@
   "functions": {
     "app/api/jobs/route.ts": {
       "maxDuration": 60
+    },
+    "app/api/cron/auto-apply/route.ts": {
+      "maxDuration": 300
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/auto-apply",
+      "schedule": "0 16 * * 1"
+    }
+  ]
 }
