@@ -34,7 +34,8 @@ Setup:
 
 1. Apply `supabase/migrations/20261214000000_accounts_auto_apply.sql`.
 2. In Supabase, enable the Google provider (Authentication → Sign In / Providers) with a Google OAuth client, and add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs.
-3. Set these environment variables:
+3. In Google Cloud, create a Web OAuth client with the redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. While the Google app's publishing status is "Testing", only listed test users can sign in; publishing it requires a home page and privacy policy on Google's Branding page.
+4. Set these environment variables:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
