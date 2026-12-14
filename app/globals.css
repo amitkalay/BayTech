@@ -271,3 +271,45 @@ a { color:inherit; text-decoration:none; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.header-account { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border:1px solid var(--line); border-radius:99px; font-size:13px; font-weight:620; }
+.header-account:hover { border-color:var(--ink); }
+.account-page { width:min(860px,calc(100% - 40px)); min-height:100vh; margin:auto; padding:0 0 90px; }
+.account-loading { margin:60px 0; color:var(--muted); }
+.account-card { display:flex; flex-direction:column; gap:18px; margin:40px 0 0; padding:clamp(24px,5vw,46px); border:1px solid var(--soft); border-radius:24px; background:var(--surface); box-shadow:var(--shadow-lg); }
+.account-card h1 { margin:8px 0 0; font-size:clamp(32px,5vw,48px); line-height:1.04; letter-spacing:-2px; font-weight:720; }
+.account-card h2 { margin:14px 0 0; font-size:23px; letter-spacing:-.6px; font-weight:680; }
+.account-card p { margin:0; }
+.account-signin p:not(.section-kicker) { max-width:600px; color:var(--muted); font-size:17px; line-height:1.5; }
+.account-heading { display:flex; align-items:start; justify-content:space-between; gap:20px; }
+.account-card label, .account-field { display:flex; flex-direction:column; gap:7px; font-size:13px; font-weight:620; }
+.account-card label em, .account-field em { color:var(--subtle); font-style:normal; font-weight:500; }
+.account-card input:not([type=checkbox]):not([type=file]), .account-card select { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:white; font-weight:450; }
+.account-card input[readonly] { background:#f6f6f8; color:var(--muted); }
+.account-card small, .account-note { color:var(--muted); font-size:12.5px; font-weight:450; line-height:1.5; }
+.account-card .account-toggle { flex-direction:row; align-items:center; gap:10px; font-weight:520; }
+.account-toggle input { width:18px; height:18px; accent-color:var(--ink); }
+.google-button, .account-primary { display:inline-flex; align-self:start; align-items:center; gap:10px; min-height:48px; padding:0 22px; border:0; border-radius:14px; background:var(--ink); color:white; font-weight:650; cursor:pointer; }
+.google-button { background:white; color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow-sm); }
+.google-button:hover { border-color:var(--ink); }
+.account-primary:disabled, .account-quiet:disabled { opacity:.55; cursor:default; }
+.account-quiet { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:white; font-size:13px; font-weight:580; cursor:pointer; white-space:nowrap; }
+.account-quiet:hover:not(:disabled) { border-color:var(--ink); }
+.resume-row { display:flex; gap:8px; flex-wrap:wrap; }
+.resume-upload { position:relative; flex-direction:row !important; align-items:center; align-self:start; gap:7px !important; padding:10px 14px; border:1px dashed #b9b9c0; border-radius:12px; cursor:pointer; }
+.resume-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.account-actions { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:8px; }
+.account-ok, .account-error { display:flex; align-items:center; gap:6px; font-size:13.5px; }
+.account-ok { color:var(--accent-dark); }
+.account-error { color:#b42318; }
+.picks-list { display:flex; flex-direction:column; margin:0; padding:0; list-style:none; }
+.picks-list li { display:grid; grid-template-columns:1fr auto; gap:8px 16px; padding:16px 0; border-top:1px solid var(--soft); }
+.picks-list li > div:first-child { display:flex; flex-direction:column; gap:4px; }
+.picks-list li span { color:var(--muted); font-size:13px; }
+.pick-status { align-self:start; padding:4px 10px; border-radius:99px; background:#f2f2f5; font-size:12px !important; font-weight:620; }
+.pick-ready { background:var(--accent-soft); color:var(--accent-dark) !important; }
+.pick-submitted { background:var(--ink); color:white !important; }
+.pick-actions { grid-column:1 / -1; display:flex; gap:14px; font-size:13px; font-weight:600; }
+.pick-actions a { display:inline-flex; align-items:center; gap:3px; color:var(--accent-dark); }
+.pick-actions button { padding:0; border:0; background:none; color:var(--muted); font-weight:600; cursor:pointer; }
+.pick-actions button:hover { color:var(--ink); }

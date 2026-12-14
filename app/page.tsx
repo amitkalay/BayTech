@@ -17,6 +17,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  UserRound,
   X,
 } from "lucide-react";
 import MapLoader from "@/components/map-loader";
@@ -226,6 +227,7 @@ function HomeResults({ region }: { region: Region }) {
         </a>
         <div className="header-right">
           <span className="live-indicator"><i /> Live company listings</span>
+          <Link href="/account" className="header-account"><UserRound size={14} /> Account</Link>
         </div>
       </header>
 
