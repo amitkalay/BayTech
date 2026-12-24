@@ -1,5 +1,5 @@
 import { formatPayRange } from "@/lib/job-view";
-import { isBaseSalaryLabel } from "@/lib/compensation";
+import { isBaseSalaryLabel, isEquityRange } from "@/lib/compensation";
 import type { Job } from "@/lib/jobs";
 
 export default function RoleCompensation({ job }: { job: Job }) {
@@ -36,7 +36,7 @@ export default function RoleCompensation({ job }: { job: Job }) {
       )}
       {equity && (
         <div>
-          <dt>Equity</dt>
+          <dt>{isEquityRange(equity) ? "Equity range" : "Equity"}</dt>
           <dd><a href={equity.source} target="_blank" rel="noreferrer">{equity.text}</a></dd>
         </div>
       )}

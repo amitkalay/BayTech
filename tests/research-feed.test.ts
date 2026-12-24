@@ -1,8 +1,9 @@
 import { projectEmployerPosting, projectPostingMarkup, sourceParts } from "../lib/employer-posting";
-import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel } from "../lib/compensation";
+import { ashbyCompensation, equityDisclosure, isBaseSalaryLabel, isEquityRange, preferEquityRange } from "../lib/compensation";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { matchesPostingEvidence, postingDetails, sponsorshipFromDescription } from "../lib/job-view";
+import { companyLogo } from "../lib/company-logos";
 import { mergeResearch, postingKey, projectSnapshot } from "../lib/research-feed";
 
 const checkedAt = "2026-12-08T10:00:00Z";
@@ -198,4 +199,44 @@ test("uses the employer-published board casing and excludes withdrawn snapshot r
   assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", withdrawn).research?.added, 0);
   assert.equal(mergeResearch([], new Set(), snapshot, now, "bay", oldStatus).jobs.length, 1);
   assert.equal(mergeResearch([{ ...row, source: "employer" }], new Set(), snapshot, now, "bay", withdrawn).jobs.length, 1);
+});
+
+test("reads equity ranges in percent and dollars without taking the salary range", () => {
+  const ranges: [string, string][] = [
+    ["Equity range: 0.10% - 0.50%", "0.10% - 0.50%"],
+    ["We offer an equity grant of 0.1 to 0.5%.", "0.1 to 0.5%"],
+    ["Compensation: $180K – $220K + 0.25% – 0.75% equity", "0.25% – 0.75%"],
+    ["Salary: $180,000–$220,000. Equity: $50,000–$100,000 over four years", "$50,000–$100,000"],
+    ["You will receive $40k-$80k in equity.", "$40k-$80k"],
+  ];
+  for (const [text, expected] of ranges) {
+    const equity = equityDisclosure(text, url);
+    assert.equal(equity?.text, expected, text);
+    assert.equal(isEquityRange(equity), true, text);
+  }
+  for (const text of [
+    "Salary and equity: $150,000–$200,000",
+    "Base plus equity: $150,000–$200,000",
+    "The range is $150,000–$200,000 + equity",
+    "Salary $150,000–$200,000 Equity Benefits",
+    "Our 401(k) match is 3%–4%. Equity, benefits and more.",
+    "Equity $150,000–$200,000 base",
+  ]) assert.equal(equityDisclosure(text, url), undefined, text);
+});
+
+test("reads equity published as a cash value and prefers a range over a bare offer", () => {
+  const { equity } = ashbyCompensation({ summaryComponents: [
+    { compensationType: "EquityCashValue", currencyCode: "USD", interval: "1 YEAR", minValue: 50_000, maxValue: 120_000 },
+  ] }, url, checkedAt);
+  assert.deepEqual(equity, { text: "$50,000–$120,000", source: url });
+  const offered = { text: "Equity offered", source: url };
+  assert.equal(isEquityRange(offered), false);
+  assert.equal(preferEquityRange(offered, equity), equity);
+  assert.equal(preferEquityRange(undefined, offered), offered);
+});
+
+test("matches logos on the employer's job board, never the company name", () => {
+  assert.equal(companyLogo({ sourceId: "greenhouse:stripe:1" }), "/logos/stripe.svg");
+  assert.equal(companyLogo({ sourceId: "ashby:stripe:1" }), undefined);
+  assert.equal(companyLogo({}), undefined);
 });
