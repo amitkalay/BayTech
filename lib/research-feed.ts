@@ -1,4 +1,4 @@
-import { equityDisclosure } from "./compensation";
+import { equityDisclosure, preferEquityRange } from "./compensation";
 import { createHash } from "node:crypto";
 import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
 import type { Job, JobsResponse } from "./jobs";
@@ -218,7 +218,7 @@ export function mergeResearch(live: Job[], healthyBoards: Set<string>, snapshot:
       description: job.description ?? currentMatch?.description,
       descriptionSource: job.descriptionSource ?? currentMatch?.descriptionSource,
       pay: job.pay ?? currentMatch?.pay,
-      equity: job.equity ?? currentMatch?.equity,
+      equity: preferEquityRange(job.equity, currentMatch?.equity),
       research,
     } : job);
   }

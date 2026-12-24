@@ -1,5 +1,5 @@
 import { convert } from "html-to-text";
-import { ashbyCompensation, equityDisclosure } from "./compensation";
+import { ashbyCompensation, equityDisclosure, preferEquityRange } from "./compensation";
 import type { Job } from "./jobs";
 import type { PayRange } from "./job-view";
 
@@ -103,7 +103,7 @@ export function projectEmployerPosting(provider: string, raw: unknown, source: s
   return {
     description: description || undefined,
     pay: ranges.length || statement ? { ranges, statement, source, observedAt } : undefined,
-    equity: equity ?? equityDisclosure(description, source),
+    equity: preferEquityRange(equity, equityDisclosure(description, source)),
   };
 }
 
@@ -223,5 +223,5 @@ export async function readEmployerPosting(job: Job, ashbyBoard?: Map<string, unk
   if (primary?.description && primary.pay) return primary;
   const fallback = await readPostingPage(job, parts, observedAt).catch(() => undefined);
   if (!fallback || (primary && fallback.withdrawn)) return primary;
-  return { ...fallback, description: primary?.description ?? fallback.description, via: primary?.description ? "api" : fallback.via, pay: primary?.pay ?? fallback.pay, equity: primary?.equity ?? fallback.equity };
+  return { ...fallback, description: primary?.description ?? fallback.description, via: primary?.description ? "api" : fallback.via, pay: primary?.pay ?? fallback.pay, equity: preferEquityRange(primary?.equity, fallback.equity) };
 }

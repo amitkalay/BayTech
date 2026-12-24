@@ -20,6 +20,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import CompanyMark from "@/components/company-mark";
 import MapLoader from "@/components/map-loader";
 import RoleCompensation from "@/components/role-compensation";
 import type { Job, JobsResponse } from "@/lib/jobs";
@@ -48,10 +49,6 @@ function timeAgo(value?: string) {
   if (days === 1) return "Listed yesterday";
   if (days < 8) return `${days} days ago`;
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
-}
-
-function initials(company: string) {
-  return company.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
 }
 
 function roleHref(job: Job) {
@@ -98,7 +95,7 @@ function JobCard({ job, active }: { job: Job; active: boolean }) {
       className={`job-card ${active ? "job-card-active" : ""}`}
       onClick={() => router.push(href)}
     >
-      <div className="company-mark" aria-hidden="true">{initials(job.company)}</div>
+      <CompanyMark job={job} />
       <div className="job-card-body">
         <div className="company-line">
           <span>{job.company}</span>

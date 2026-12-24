@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import RoleCompensation from "@/components/role-compensation";
+import { preferEquityRange } from "@/lib/compensation";
 import { requestedRegion } from "@/lib/job-rules";
 import type { Job } from "@/lib/jobs";
 import type { PostingEvidence } from "@/lib/employer-posting";
@@ -42,7 +43,7 @@ function RoleDetails() {
         <header>
           <p className="role-detail-kicker">{job.company} · Current opening</p>
           <h1>{job.title}</h1>
-          <RoleCompensation job={{ ...job, pay: posting?.pay ?? job.pay, equity: posting?.equity ?? job.equity }} />
+          <RoleCompensation job={{ ...job, pay: posting?.pay ?? job.pay, equity: preferEquityRange(posting?.equity, job.equity) }} />
           <a className="role-detail-apply" href={job.applyUrl} target="_blank" rel="noreferrer">Open company application <span>↗</span></a>
         </header>
         <h2>At a glance</h2>

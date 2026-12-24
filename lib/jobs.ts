@@ -1,5 +1,6 @@
+import { unstable_cache } from "next/cache";
 import compensationCatalog from "../data/published-compensation.json";
-import { ashbyCompensation, equityDisclosure, type EquityDisclosure } from "./compensation";
+import { ashbyCompensation, equityDisclosure, preferEquityRange, type EquityDisclosure } from "./compensation";
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
 import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
@@ -10,6 +11,7 @@ export type Company = {
   name: string;
   ats: ATS;
   board: string;
+  /** Show the description, skills and sponsorship from the board feed on cards. Equity is read either way. */
   includeContent?: boolean;
 };
 
@@ -111,6 +113,7 @@ function makeJob(
     department?: string;
     postedAt?: string;
     description?: string;
+    equityText?: string;
     compensation?: unknown;
   },
   region: Region,
@@ -145,7 +148,7 @@ function makeJob(
     postedWorkplace: cleanText(input.workplaceType) || undefined,
     sponsorship: sponsorshipFromDescription(description),
     pay: compensation.pay,
-    equity: compensation.equity ?? equityDisclosure(description, input.url),
+    equity: preferEquityRange(compensation.equity, equityDisclosure(description || cleanText(input.equityText), input.url)),
   };
 }
 
@@ -174,7 +177,8 @@ async function fetchCompany(company: Company, region: Region, includeContent = f
           url: job.absolute_url as string,
           department: departments,
           postedAt: (job.first_published ?? job.updated_at) as string | undefined,
-          description: job.content as string,
+          description: company.includeContent ? job.content as string : undefined,
+          equityText: job.content as string,
         }, region);
       }).filter((job: Job | null): job is Job => Boolean(job));
     }
@@ -212,20 +216,28 @@ async function fetchCompany(company: Company, region: Region, includeContent = f
     }).filter((job: Job | null): job is Job => Boolean(job));
 }
 
-// Selected boards publish explicit evidence in their descriptions. Large raw
-// Greenhouse feeds exceed Next's fetch cache limit, so cache the projected jobs.
+// Raw Greenhouse feeds with descriptions exceed Next's fetch cache limit, so
+// cache the projected jobs: in the shared data cache when Next is running (the
+// pay sync script calls this outside Next), and briefly in memory so requests on
+// one instance share a download.
+const FEED_SECONDS = 21_600;
+const MEMORY_MS = 5 * 60_000;
 const detailedBoards = new Map<string, { expiresAt: number; jobs: Promise<Job[]> }>();
 
+function detailedJobs(company: Company, region: Region): Promise<Job[]> {
+  if (!process.env.NEXT_RUNTIME) return fetchCompany(company, region, true);
+  return unstable_cache(() => fetchCompany(company, region, true), ["detailed-board", region, company.board], { revalidate: FEED_SECONDS })();
+}
+
 function companyJobs(company: Company, region: Region): Promise<Job[]> {
-  if (!company.includeContent) return fetchCompany(company, region);
+  if (company.ats !== "greenhouse") return fetchCompany(company, region);
   const cacheKey = `${region}:${company.board}`;
   const cached = detailedBoards.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.jobs;
-  const jobs = fetchCompany(company, region, true).catch(() => {
-    detailedBoards.delete(cacheKey);
-    return fetchCompany(company, region);
-  });
-  detailedBoards.set(cacheKey, { expiresAt: Date.now() + 21_600_000, jobs });
+  // If the detailed feed fails, keep the listings up without equity.
+  const jobs = detailedJobs(company, region).catch(() => fetchCompany(company, region));
+  jobs.catch(() => detailedBoards.delete(cacheKey));
+  detailedBoards.set(cacheKey, { expiresAt: Date.now() + MEMORY_MS, jobs });
   return jobs;
 }
 
@@ -260,13 +272,13 @@ export async function getJobs(region: Region = "bay"): Promise<JobsResponse> {
   const withdrawn = recent ? published.withdrawn : undefined;
   const jobs = results.flatMap((result) => result.jobs.map((job) => {
     const disclosure = job.sourceId ? disclosures?.[job.sourceId] : undefined;
-    return disclosure ? { ...job, pay: job.pay ?? disclosure.pay, equity: job.equity ?? disclosure.equity } : job;
+    return disclosure ? { ...job, pay: job.pay ?? disclosure.pay, equity: preferEquityRange(job.equity, disclosure.equity) } : job;
   }));
   const merged = mergeResearch(jobs, healthyBoards, snapshot, now, region, withdrawn);
   if (disclosures) {
     merged.jobs = merged.jobs.map((job) => {
       const disclosure = job.source === "snapshot" && job.sourceId ? disclosures[job.sourceId] : undefined;
-      return disclosure ? { ...job, pay: disclosure.pay ?? job.pay, equity: disclosure.equity ?? job.equity } : job;
+      return disclosure ? { ...job, pay: disclosure.pay ?? job.pay, equity: preferEquityRange(disclosure.equity, job.equity) } : job;
     });
   }
   merged.jobs.sort((a, b) => (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0));
