@@ -3,6 +3,7 @@ import compensationCatalog from "../data/published-compensation.json";
 import { ashbyCompensation, equityDisclosure, preferEquityRange, type EquityDisclosure } from "./compensation";
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
 import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
+import { jobOffices, officeCodes, type JobOffice } from "./office-directory";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
 
 export type ATS = "greenhouse" | "ashby" | "lever";
@@ -28,6 +29,10 @@ export type Job = {
   region: Region;
   latitude: number;
   longitude: number;
+  /** Street addresses where the job can be based. Without one, the coordinates are the city center. */
+  offices?: JobOffice[];
+  /** Building codes the employer attached to the posting. */
+  officeCodes?: string[];
   workMode: "Bay Area office" | "Portland office" | "Remote option listed";
   category: "Software engineering" | "Forward deployed";
   department?: string;
@@ -115,6 +120,7 @@ function makeJob(
     description?: string;
     equityText?: string;
     compensation?: unknown;
+    officeNames?: (string | undefined)[];
   },
   region: Region,
 ): Job | null {
@@ -125,6 +131,7 @@ function makeJob(
   if (!city || !category || !input.url) return null;
   const remote = isExplicitlyRemote(input.workplaceType, input.isRemote, location, title);
   const description = cleanText(input.description);
+  const codes = officeCodes(input.officeNames ?? []);
   const compensation = ashbyCompensation(input.compensation, input.url, new Date().toISOString());
   return {
     id: `${company.board}-${input.id ?? title}`,
@@ -137,6 +144,7 @@ function makeJob(
     region: city.region,
     latitude: city.latitude,
     longitude: city.longitude,
+    officeCodes: codes.length ? codes : undefined,
     workMode: workModeFor(city.region, remote),
     category,
     department: cleanText(input.department) || undefined,
@@ -179,6 +187,7 @@ async function fetchCompany(company: Company, region: Region, includeContent = f
           postedAt: (job.first_published ?? job.updated_at) as string | undefined,
           description: company.includeContent ? job.content as string : undefined,
           equityText: job.content as string,
+          officeNames: (job.offices as { name?: string }[] | undefined)?.map((item) => item.name),
         }, region);
       }).filter((job: Job | null): job is Job => Boolean(job));
     }
@@ -226,7 +235,7 @@ const detailedBoards = new Map<string, { expiresAt: number; jobs: Promise<Job[]>
 
 function detailedJobs(company: Company, region: Region): Promise<Job[]> {
   if (!process.env.NEXT_RUNTIME) return fetchCompany(company, region, true);
-  return unstable_cache(() => fetchCompany(company, region, true), ["detailed-board", region, company.board], { revalidate: FEED_SECONDS })();
+  return unstable_cache(() => fetchCompany(company, region, true), ["detailed-board-v2", region, company.board], { revalidate: FEED_SECONDS })();
 }
 
 function companyJobs(company: Company, region: Region): Promise<Job[]> {
@@ -281,6 +290,10 @@ export async function getJobs(region: Region = "bay"): Promise<JobsResponse> {
       return disclosure ? { ...job, pay: disclosure.pay ?? job.pay, equity: preferEquityRange(disclosure.equity, job.equity) } : job;
     });
   }
+  merged.jobs = merged.jobs.map((job) => {
+    const offices = jobOffices(job, region);
+    return offices.length ? { ...job, offices, latitude: offices[0].latitude, longitude: offices[0].longitude } : job;
+  });
   merged.jobs.sort((a, b) => (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0));
   return {
     ...merged,

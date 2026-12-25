@@ -62,6 +62,14 @@ export function localCity(location: string, region?: Region) {
     matches.find((city) => city.pattern.test(location));
 }
 
+/** Every city in the region that the location names, for postings open in several offices. */
+export function localCities(location: string, region: Region) {
+  const south = /south san francisco/gi;
+  const rest = location.replace(south, "");
+  return cities.filter((city) => city.region === region &&
+    city.pattern.test(city.name === "South San Francisco" ? location : rest));
+}
+
 export function workModeFor(region: Region, remote: boolean): Job["workMode"] {
   if (remote) return "Remote option listed";
   return region === "bay" ? "Bay Area office" : "Portland office";

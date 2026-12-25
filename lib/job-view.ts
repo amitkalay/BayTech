@@ -1,4 +1,5 @@
 import type { Job } from "./jobs";
+import type { JobOffice } from "./office-directory";
 
 export type PayRange = { min: number; max: number; label?: string; currency?: string; unit?: "year" | "hour" | "unspecified" };
 export type Sponsorship = { status: "available" | "unavailable"; text: string };
@@ -15,7 +16,39 @@ export function formatPayRange(range: PayRange) {
 }
 
 export function postingLocation(job: Job) {
-  return job.research?.address ?? job.city;
+  return job.offices?.map(({ address }) => address).join(" · ") || job.research?.address || job.city;
+}
+
+export type JobPlace = {
+  key: string;
+  latitude: number;
+  longitude: number;
+  city: string;
+  /** Missing when no street address is known and the pin marks the city center. */
+  office?: JobOffice;
+  jobs: Job[];
+};
+
+export function matchesCity(job: Job, city: string | null) {
+  return !city || job.city === city || Boolean(job.offices?.some((office) => office.city === city));
+}
+
+/** One place per building. A job open in several offices appears at each of them. */
+export function jobPlaces(jobs: Job[], city: string | null = null): JobPlace[] {
+  const places = new Map<string, JobPlace>();
+  for (const job of jobs) {
+    const offices = job.offices ?? [];
+    const inCity = city ? offices.filter((office) => office.city === city) : offices;
+    const shown: (JobOffice | undefined)[] = inCity.length ? inCity : offices.length ? offices : [undefined];
+    for (const office of shown) {
+      const { latitude, longitude } = office ?? job;
+      const key = `${office ? "office" : "city"}:${latitude},${longitude}`;
+      const place = places.get(key);
+      if (place) place.jobs.push(job);
+      else places.set(key, { key, latitude, longitude, city: office?.city ?? job.city, office, jobs: [job] });
+    }
+  }
+  return [...places.values()];
 }
 
 export function postingDetails(job: Job) {
