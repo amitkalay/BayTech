@@ -49,6 +49,7 @@ function RoleDetails() {
         <h2>At a glance</h2>
         <dl>
           <div><dt>Listed location</dt><dd>{job.location}</dd></div>
+          {job.offices && <div><dt>Office address</dt><dd>{job.offices.map((office) => <div key={office.address}><a href={office.source} target="_blank" rel="noreferrer">{office.address}</a></div>)}</dd></div>}
           {job.department && <div><dt>Team or department</dt><dd>{job.department}</dd></div>}
           {job.postedWorkplace && <div><dt>Work arrangement</dt><dd>{job.postedWorkplace}</dd></div>}
           {job.sponsorship && <div><dt>Visa sponsorship</dt><dd>{job.sponsorship.text}</dd></div>}

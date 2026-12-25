@@ -84,4 +84,16 @@ Salary and equity appear on the first card render if the employer published them
 
 ## Map
 
-Results open in a list. Choose **See map** to explore the same filtered office roles by location. The interactive map uses OpenStreetMap tiles and includes OpenStreetMap attribution. Markers use sourced, geocoded office locations when available. Other roles use city-center markers. Cards include the address source when the snapshot supplies one.
+Results open in a list. Choose **See map** to explore the same filtered office roles by building. Each pin shows the company and its number of matching roles. Click it for the street address, directions, the address source, and every role there. Pins that would overlap group into a count; click the count to zoom in. The map opens on the city with the most matching roles, and **Show all** frames every office. A role open in two offices appears at both. The map uses OpenStreetMap tiles and includes OpenStreetMap attribution.
+
+Job boards publish a city, not a street address, so office addresses live in `lib/office-directory.ts`, keyed by job board, each with its source and the date it was checked. An address researched for one exact posting takes priority. When a posting names a building code (Waymo does), the pin uses that building. If no address is known, the role gets a dashed pin at the city center instead of a guess.
+
+When you add a company or an office moves, update its entry in `lib/office-directory.ts`: address, coordinates (for example from [Nominatim](https://nominatim.openstreetmap.org)), source, and date.
+
+To run the office tests:
+
+```bash
+test_dir=$(mktemp -d)
+npx tsc node_modules/next/types/global.d.ts tests/offices.test.ts --strict --esModuleInterop --target es2022 --module commonjs --resolveJsonModule --skipLibCheck --outDir "$test_dir"
+NODE_PATH="$PWD/node_modules" node --test "$test_dir/tests/offices.test.js"
+```

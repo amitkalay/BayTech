@@ -25,7 +25,7 @@ import MapLoader from "@/components/map-loader";
 import RoleCompensation from "@/components/role-compensation";
 import type { Job, JobsResponse } from "@/lib/jobs";
 import { regions, requestedRegion, workModeFor, type Region } from "@/lib/job-rules";
-import { matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
+import { jobPlaces, matchesCity, matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
 type RoleFilter = "all" | "Software engineering" | "Forward deployed";
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -72,7 +72,7 @@ function ResearchDetails({ research }: { research: NonNullable<Job["research"]> 
   return (
     <details className="job-research" onClick={(event) => event.stopPropagation()}>
       <summary>Role research</summary>
-      {research.address && <p><strong>Office address.</strong> <a href={research.addressSource} target="_blank" rel="noreferrer">{research.address}</a>{!research.point && " · City pin on map"}</p>}
+      {research.address && <p><strong>Office address.</strong> <a href={research.addressSource} target="_blank" rel="noreferrer">{research.address}</a></p>}
       {research.responsibility && <p><strong>What you’d do.</strong> {research.responsibility} <a href={research.listingSource} target="_blank" rel="noreferrer">Posting source</a></p>}
       {interview && <p><strong>{scope}.</strong> {interview.summary}{interview.rounds && <> Published rounds: {interview.rounds}.</>}{interview.ai && <> AI guidance: {interview.ai}</>} <a href={interview.source} target="_blank" rel="noreferrer">Interview source</a></p>}
       {research.prep && <p><strong>Practice prompt.</strong> {research.prep}</p>}
@@ -150,7 +150,6 @@ function HomeResults({ region }: { region: Region }) {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<RoleFilter>("all");
   const [city, setCity] = useState<string | null>(null);
-  const [activeCity, setActiveCity] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
   const [workMode, setWorkMode] = useState<Job["workMode"]>(officeMode);
   const [salary, setSalary] = useState<SalaryFilter>("any");
@@ -184,9 +183,8 @@ function HomeResults({ region }: { region: Region }) {
     const query = search.trim().toLowerCase();
     const filtered = (data?.jobs ?? []).filter((job) => {
       const matchesRole = role === "all" || job.category === role;
-      const matchesCity = !city || job.city === city;
       const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""} ${postingLocation(job)} ${job.description ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
-      return job.workMode === workMode && matchesRole && matchesCity && matchesQuery && matchesPostingEvidence(job, salary, sponsorship);
+      return job.workMode === workMode && matchesRole && matchesCity(job, city) && matchesQuery && matchesPostingEvidence(job, salary, sponsorship);
     });
     return filtered.sort((a, b) => sortRecent
       ? (Date.parse(b.postedAt ?? b.checkedAt ?? "") || 0) - (Date.parse(a.postedAt ?? a.checkedAt ?? "") || 0)
@@ -209,7 +207,6 @@ function HomeResults({ region }: { region: Region }) {
   function chooseCity(value: string) {
     const nextCity = value === allCities ? null : value;
     setCity(nextCity);
-    setActiveCity(nextCity);
     setCityMenuOpen(false);
   }
 
@@ -323,9 +320,8 @@ function HomeResults({ region }: { region: Region }) {
                 {data ? <MapLoader
                   region={region}
                   jobs={filteredJobs}
-                  activeCity={activeCity}
+                  city={city}
                   selectedJob={selectedJob}
-                  onCitySelect={chooseCity}
                   onJobSelect={(id) => {
                     mapSelection.current = id;
                     setSelectedJob(id);
@@ -334,8 +330,8 @@ function HomeResults({ region }: { region: Region }) {
                 /> : <div className="map-loading"><span className="map-loading-dot" />{loadError ? "Map is ready when listings return" : "Preparing the map"}</div>}
               </div>
               <div className="map-caption">
-                <span><MapPin size={13} /> {groupsLabel(filteredJobs)}</span>
-                <span>Pins show a sourced office or a city center.</span>
+                <span><MapPin size={13} /> {placesLabel(filteredJobs, city)}</span>
+                <span>Pins mark the office building. Dashed pins mark a city center when no address is published.</span>
               </div>
             </div>
           )}
@@ -347,7 +343,9 @@ function HomeResults({ region }: { region: Region }) {
   );
 }
 
-function groupsLabel(jobs: Job[]) {
-  const count = new Set(jobs.map((job) => `${job.latitude},${job.longitude}`)).size;
-  return `${count} ${count === 1 ? "place" : "places"} · ${jobs.length} ${jobs.length === 1 ? "role" : "roles"}`;
+function placesLabel(jobs: Job[], city: string | null) {
+  const places = jobPlaces(jobs, city);
+  const offices = places.filter(({ office }) => office).length;
+  const unplaced = places.filter(({ office }) => !office).reduce((sum, place) => sum + place.jobs.length, 0);
+  return `${offices} ${offices === 1 ? "office" : "offices"} · ${jobs.length} ${jobs.length === 1 ? "role" : "roles"}${unplaced ? ` · ${unplaced} without a street address` : ""}`;
 }
