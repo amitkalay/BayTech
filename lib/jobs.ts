@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import compensationCatalog from "../data/published-compensation.json";
 import { ashbyCompensation, equityDisclosure, preferEquityRange, type EquityDisclosure } from "./compensation";
 import { sponsorshipFromDescription, type PayRange, type Sponsorship } from "./job-view";
-import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region } from "./job-rules";
+import { isExplicitlyRemote, localCity, roleCategory, workModeFor, type Region, type RoleCategory } from "./job-rules";
 import { jobOffices, officeCodes, type JobOffice } from "./office-directory";
 import { getResearchSnapshot, mergeResearch, postingKey, type JobResearch } from "./research-feed";
 
@@ -34,7 +34,7 @@ export type Job = {
   /** Building codes the employer attached to the posting. */
   officeCodes?: string[];
   workMode: "Bay Area office" | "Portland office" | "Remote option listed";
-  category: "Software engineering" | "Forward deployed";
+  category: RoleCategory;
   department?: string;
   postedAt?: string;
   applyUrl: string;
@@ -127,7 +127,8 @@ function makeJob(
   const title = cleanText(input.title);
   const location = cleanText(input.location);
   const city = localCity(location, region);
-  const category = roleCategory(title);
+  const department = cleanText(input.department);
+  const category = roleCategory(title, department);
   if (!city || !category || !input.url) return null;
   const remote = isExplicitlyRemote(input.workplaceType, input.isRemote, location, title);
   const description = cleanText(input.description);
@@ -147,7 +148,7 @@ function makeJob(
     officeCodes: codes.length ? codes : undefined,
     workMode: workModeFor(city.region, remote),
     category,
-    department: cleanText(input.department) || undefined,
+    department: department || undefined,
     postedAt: input.postedAt,
     applyUrl: input.url,
     description: description.slice(0, 360) || undefined,
@@ -235,7 +236,7 @@ const detailedBoards = new Map<string, { expiresAt: number; jobs: Promise<Job[]>
 
 function detailedJobs(company: Company, region: Region): Promise<Job[]> {
   if (!process.env.NEXT_RUNTIME) return fetchCompany(company, region, true);
-  return unstable_cache(() => fetchCompany(company, region, true), ["detailed-board-v2", region, company.board], { revalidate: FEED_SECONDS })();
+  return unstable_cache(() => fetchCompany(company, region, true), ["detailed-board-v3", region, company.board], { revalidate: FEED_SECONDS })();
 }
 
 function companyJobs(company: Company, region: Region): Promise<Job[]> {

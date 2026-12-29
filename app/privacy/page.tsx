@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · BayTech" };
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy">
-      <p>BayTech (baytechjobs.fyi) helps engineers find roles and keeps a weekly list of matching jobs for people who create an account. This policy explains what we collect and how we use it.</p>
+      <p>BayTech (baytechjobs.fyi) helps people find technology company roles and keeps a weekly list of matching jobs for people who create an account. This policy explains what we collect and how we use it.</p>
 
       <h2>What we collect</h2>
       <ul>

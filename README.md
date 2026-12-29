@@ -1,6 +1,6 @@
 # BayTech
 
-BayTech is a job finder for software engineering and forward deployed engineering roles in San Francisco and the Peninsula. It shows on-site and hybrid positions and links candidates to the employer's original application page.
+BayTech is a job finder for tech company roles in San Francisco and the Peninsula. It covers engineering, product, design, data, sales, marketing, HR, finance, legal, support, and operations. It shows on-site and hybrid positions and links candidates to the employer's original application page.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ The service-role key is used only by `/api/signups` and must never be exposed to
 
 Candidates sign in with Google through Supabase Auth at `/account`. Each account stores the Google email (required, read-only), an optional LinkedIn profile link, an optional resume (PDF or Word, up to 5 MB, in the private `resumes` storage bucket), and matching preferences.
 
-When a candidate turns on weekly auto-apply, a Vercel Cron job (`/api/cron/auto-apply`, Mondays 16:00 UTC) queues their top matching roles: 5 per week by default, configurable from 1 to 10. Matches use the candidate's region, role type, keywords, salary floor, sponsorship need and remote preference, then rank by keyword hits and recency. Candidates can also fill the week's remaining picks right away from their account page.
+When a candidate turns on weekly auto-apply, a Vercel Cron job (`/api/cron/auto-apply`, Mondays 16:00 UTC) queues their top matching roles: 5 per week by default, configurable from 1 to 10. Auto-apply only picks software engineering and forward deployed roles. Matches use the candidate's region, role type, keywords, salary floor, sponsorship need and remote preference, then rank by keyword hits and recency. Candidates can also fill the week's remaining picks right away from their account page.
 
 Every pick is recorded in `applications`, with unique constraints on the posting ID and on a company + title + city fingerprint, so a candidate is never queued twice for the same role or for a repost of it. Skipped picks stay recorded. Greenhouse, Ashby and Lever accept application submissions only with the employer's own API key, so picks are queued as "Ready to submit": the candidate opens each pick, finishes it on the employer's site, and marks it submitted.
 
@@ -54,13 +54,15 @@ NODE_PATH="$PWD/node_modules" node --test "$test_dir/tests/auto-apply.test.js"
 
 ## Job feeds
 
-The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/jobs.ts`. It keeps only engineering titles with an office location in San Francisco or the Peninsula, and separates listings with an explicit remote option from the default office view. The remote filter covers postings already in BayTech’s regional feed. Employer location and eligibility terms are on the role details page. Some boards do not publish a work-arrangement field, so a local office location is shown without claiming a specific in-office schedule. Feed responses are cached for six hours; a scheduled GitHub Action requests `/api/jobs` every six hours to refresh the feeds. Job applications always go to the employer's own site.
+The server reads public Greenhouse, Ashby, and Lever job boards listed in `lib/jobs.ts`. It keeps every role with an office location in San Francisco or the Peninsula, except talent pools that are not real openings, and separates listings with an explicit remote option from the default office view. The remote filter covers postings already in BayTech’s regional feed. Employer location and eligibility terms are on the role details page. Some boards do not publish a work-arrangement field, so a local office location is shown without claiming a specific in-office schedule. Feed responses are cached for six hours; a scheduled GitHub Action requests `/api/jobs` every six hours to refresh the feeds. Job applications always go to the employer's own site.
+
+`roleCategory` in `lib/job-rules.ts` sorts each posting into a role type for the **Role type** filter, first by its title and then by the employer’s department. Titles that match neither land in “Programs, operations & other”.
 
 To add a company, add its public board name, ATS type, and display name to the `companies` list in `lib/jobs.ts`. To give it a logo, add an image to `public/logos` and map its board in `lib/company-logos.ts`; companies without one show their initials.
 
 ## Tech Job Hunt research
 
-`GET /api/jobs` reads the [published Tech Job Hunt research snapshot](https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/) server-side. It verifies the opening catalog hash and research release timestamp, then projects eligible San Francisco and Peninsula software engineering and forward deployed roles. Greenhouse, Ashby, and Lever posting IDs join the sources. A successfully loaded employer board owns its openings and application links, so a snapshot cannot bring back a posting removed by that board.
+`GET /api/jobs` reads the [published Tech Job Hunt research snapshot](https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/) server-side. It verifies the opening catalog hash and research release timestamp, then projects eligible San Francisco and Peninsula roles. Greenhouse, Ashby, and Lever posting IDs join the sources. A successfully loaded employer board owns its openings and application links, so a snapshot cannot bring back a posting removed by that board.
 
 Cards label openings from the snapshot with the audit date. Those openings stop appearing at the snapshot’s expiry unless a live board supplies them. Matched employer listings can still show dated research with its original sources. Company guidance is labeled separately from role-specific evidence. Practice prompts are suggested exercises. BayTech caches the regional projection for 30 minutes per server instance. If the snapshot is unavailable or malformed, the employer feeds continue to serve listings. No API token or database migration is required. To roll back the integration, revert the integration commit.
 
@@ -96,4 +98,12 @@ To run the office tests:
 test_dir=$(mktemp -d)
 npx tsc node_modules/next/types/global.d.ts tests/offices.test.ts --strict --esModuleInterop --target es2022 --module commonjs --resolveJsonModule --skipLibCheck --outDir "$test_dir"
 NODE_PATH="$PWD/node_modules" node --test "$test_dir/tests/offices.test.js"
+```
+
+To run the role type tests:
+
+```bash
+test_dir=$(mktemp -d)
+npx tsc node_modules/next/types/global.d.ts tests/job-rules.test.ts --strict --esModuleInterop --target es2022 --module commonjs --resolveJsonModule --skipLibCheck --outDir "$test_dir"
+NODE_PATH="$PWD/node_modules" node --test "$test_dir/tests/job-rules.test.js"
 ```

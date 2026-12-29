@@ -24,10 +24,10 @@ import CompanyMark from "@/components/company-mark";
 import MapLoader from "@/components/map-loader";
 import RoleCompensation from "@/components/role-compensation";
 import type { Job, JobsResponse } from "@/lib/jobs";
-import { regions, requestedRegion, workModeFor, type Region } from "@/lib/job-rules";
+import { engineeringCategories, otherCategories, regions, requestedRegion, workModeFor, type Region, type RoleCategory } from "@/lib/job-rules";
 import { jobPlaces, matchesCity, matchesPostingEvidence, postingDetails, postingLocation, type SalaryFilter, type SponsorshipFilter } from "@/lib/job-view";
 
-type RoleFilter = "all" | "Software engineering" | "Forward deployed";
+type RoleFilter = "all" | RoleCategory;
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const salaryChoices = [100_000, 150_000, 200_000, 250_000, 300_000];
 const researchUrl = "https://tech-job-hunt.ryankuck.chatgpt.site/research-snapshot/";
@@ -183,7 +183,7 @@ function HomeResults({ region }: { region: Region }) {
     const query = search.trim().toLowerCase();
     const filtered = (data?.jobs ?? []).filter((job) => {
       const matchesRole = role === "all" || job.category === role;
-      const matchesQuery = !query || `${job.title} ${job.company} ${job.city} ${job.department ?? ""} ${postingLocation(job)} ${job.description ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
+      const matchesQuery = !query || `${job.title} ${job.category} ${job.company} ${job.city} ${job.department ?? ""} ${postingLocation(job)} ${job.description ?? ""} ${job.research?.responsibility ?? ""}`.toLowerCase().includes(query);
       return job.workMode === workMode && matchesRole && matchesCity(job, city) && matchesQuery && matchesPostingEvidence(job, salary, sponsorship);
     });
     return filtered.sort((a, b) => sortRecent
@@ -195,8 +195,12 @@ function HomeResults({ region }: { region: Region }) {
   const jobFromMap = selectedJob && filteredJobs.find((job) => job.id === selectedJob);
   if (jobFromMap && !visibleJobs.includes(jobFromMap)) visibleJobs.unshift(jobFromMap);
 
-  const softwareCount = data?.jobs.filter((job) => job.category === "Software engineering").length ?? 0;
-  const fdeCount = data?.jobs.filter((job) => job.category === "Forward deployed").length ?? 0;
+  // Count roles in the chosen work location, which is what picking a role type will show.
+  const locationJobs = data?.jobs.filter((job) => job.workMode === workMode) ?? [];
+  const roleOption = (category: RoleCategory) => {
+    const count = locationJobs.filter((job) => job.category === category).length;
+    return <option key={category} value={category}>{category} ({data ? count : "—"})</option>;
+  };
   const sponsorshipAvailable = data?.jobs.filter((job) => job.sponsorship?.status === "available").length ?? 0;
   const sponsorshipUnavailable = data?.jobs.filter((job) => job.sponsorship?.status === "unavailable").length ?? 0;
   const selectedCityLabel = city ?? allCities;
@@ -217,7 +221,7 @@ function HomeResults({ region }: { region: Region }) {
           <span className="brand-icon"><span /><span /><span /><span /></span>
           <span className="brand-word">baytech<span className="brand-dot">.</span></span>
           <span className="brand-divider" />
-          <span className="brand-descriptor">ENGINEERING ROLES, MAPPED</span>
+          <span className="brand-descriptor">TECH ROLES, MAPPED</span>
         </a>
         <div className="header-right">
           <span className="live-indicator"><i /> Live company listings</span>
@@ -230,7 +234,7 @@ function HomeResults({ region }: { region: Region }) {
         <div className="eyebrow"><Sparkles size={13} /> Employer-direct · Curated daily</div>
         <div className="intro-row">
           <div>
-            <h1>The best {heroRegion}<br /><span>engineering jobs</span></h1>
+            <h1>The best {heroRegion}<br /><span>tech jobs</span></h1>
             <p className="intro-copy">Verified openings, employer-published pay, and a clear view of where the work actually happens.</p>
           </div>
           <div className="intro-note"><strong>{data ? data.jobs.length.toLocaleString() : "—"}</strong><span>current opportunities<br />across {regionLabel}</span></div>
@@ -264,9 +268,9 @@ function HomeResults({ region }: { region: Region }) {
             {filtersOpen && <div className="posting-filters">
               <label>Role type
                 <select value={role} onChange={(event) => setRole(event.target.value as RoleFilter)}>
-                  <option value="all">All roles ({data ? data.jobs.length : "—"})</option>
-                  <option value="Software engineering">Software engineering ({data ? softwareCount : "—"})</option>
-                  <option value="Forward deployed">Forward deployed ({data ? fdeCount : "—"})</option>
+                  <option value="all">All roles ({data ? locationJobs.length : "—"})</option>
+                  <optgroup label="Engineering">{engineeringCategories.map(roleOption)}</optgroup>
+                  <optgroup label="Other tech roles">{otherCategories.map(roleOption)}</optgroup>
                 </select>
               </label>
               <label>Work location
