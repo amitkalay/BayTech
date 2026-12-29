@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "BayTech — The best engineering jobs, mapped";
+export const alt = "BayTech — The best tech jobs, mapped";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -26,7 +26,7 @@ export default function OpenGraphImage() {
       <div style={{ width: 790, display: "flex", flexDirection: "column", marginTop: 74 }}>
         <div style={{ display: "flex", color: "#526f00", fontSize: 17, fontWeight: 700, letterSpacing: 2.1 }}>EMPLOYER-DIRECT · CURATED DAILY</div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 18, fontSize: 76, lineHeight: .94, fontWeight: 800, letterSpacing: -4.8 }}>
-          <span>The best engineering</span>
+          <span>The best tech</span>
           <span style={{ display: "flex", alignItems: "flex-end" }}>jobs, mapped<span style={{ width: 18, height: 18, display: "flex", margin: "0 0 9px 8px", borderRadius: "50%", background: "#c8ff00" }} /></span>
         </div>
         <div style={{ display: "flex", marginTop: 30, color: "#626268", fontSize: 24, lineHeight: 1.35 }}>Published pay. Real office context. No reposts.</div>

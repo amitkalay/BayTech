@@ -134,7 +134,7 @@ function PlacePopup({ place, selectedJob, onJobSelect }: { place: JobPlace; sele
           );
         })}
       </div>
-      <small className="popup-more">{jobs.length} engineering {jobs.length === 1 ? "role" : "roles"} here</small>
+      <small className="popup-more">{jobs.length} {jobs.length === 1 ? "role" : "roles"} here</small>
     </div>
   );
 }

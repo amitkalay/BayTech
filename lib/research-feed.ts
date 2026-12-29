@@ -151,15 +151,17 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
     const company = string(item?.company, 160);
     const location = string(item?.location);
     const applyUrl = https(item?.applyUrl);
-    const category = title && roleCategory(title);
     const city = location && localCity(location, region);
     const offices = Array.isArray(item?.offices) ? item.offices.map(record) : [];
     if (!id || extra !== undefined || id !== postingKey(provider, board, jobId) || !title || !company || !location ||
-        !applyUrl || !category || !city || !offices.some((office) => office?.region === city.region && office.city === city.name) ||
+        !applyUrl || !city || !offices.some((office) => office?.region === city.region && office.city === city.name) ||
         !string(item?.applicationEvidence)) continue;
 
     const role = record(roles[id]);
     const facts = record(role?.postingFacts);
+    const department = string(facts?.team) ?? string(facts?.department);
+    const category = roleCategory(title, department);
+    if (!category) continue;
     const remote = isExplicitlyRemote(string(facts?.workplace), false, location, title);
     if (!remote && item?.remoteListed !== false) continue;
     const employer = record(companies[company.toLowerCase().replace(/[^a-z0-9]/g, "")]);
@@ -186,7 +188,7 @@ export function projectSnapshot(openingData: unknown, researchData: unknown, wor
       longitude: detail?.point?.[1] ?? city.longitude,
       workMode: workModeFor(city.region, remote),
       category,
-      department: string(facts?.team) ?? string(facts?.department),
+      department,
       applyUrl,
       description,
       descriptionSource: description ? descriptionSource : undefined,

@@ -1,5 +1,5 @@
 import type { Job } from "./jobs";
-import type { Region } from "./job-rules";
+import { isEngineeringCategory, type EngineeringCategory, type Region } from "./job-rules";
 
 export const DEFAULT_WEEKLY_LIMIT = 5;
 export const MAX_WEEKLY_LIMIT = 10;
@@ -14,7 +14,8 @@ export type CandidateProfile = {
   auto_apply_enabled: boolean;
   weekly_limit: number;
   region: Region;
-  role_category: "all" | Job["category"];
+  /** "all" means every engineering category. Candidates opted in before other roles were listed. */
+  role_category: "all" | EngineeringCategory;
   keywords: string[];
   min_salary?: number | null;
   needs_sponsorship: boolean;
@@ -73,7 +74,7 @@ export function parseProfileUpdate(body: Record<string, unknown>): ProfileUpdate
   }
   if (body.region !== undefined) update.region = body.region === "portland" ? "portland" : "bay";
   if (body.role_category !== undefined) {
-    update.role_category = body.role_category === "Software engineering" || body.role_category === "Forward deployed" ? body.role_category : "all";
+    update.role_category = isEngineeringCategory(body.role_category) ? body.role_category : "all";
   }
   if (body.keywords !== undefined) {
     const raw = Array.isArray(body.keywords) ? body.keywords : typeof body.keywords === "string" ? body.keywords.split(",") : [];
@@ -126,6 +127,7 @@ function keywordPattern(keyword: string) {
 /** Returns a match score, or null when the role does not fit the candidate's hard requirements. */
 export function scoreJob(job: Job, profile: CandidateProfile, now = Date.now()): number | null {
   if (job.region !== profile.region) return null;
+  if (!isEngineeringCategory(job.category)) return null;
   if (profile.role_category !== "all" && job.category !== profile.role_category) return null;
   if (job.workMode === "Remote option listed" && !profile.include_remote) return null;
   if (profile.needs_sponsorship && job.sponsorship?.status === "unavailable") return null;

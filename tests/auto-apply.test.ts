@@ -73,3 +73,8 @@ test("validates profile fields", () => {
   assert.deepEqual(parseProfileUpdate({ weekly_limit: 10, keywords: "Go, go , Rust," }), { weekly_limit: 10, keywords: ["Go", "Rust"] });
   assert.equal("email" in parseProfileUpdate({ email: "x@y.z" }), false);
 });
+
+test("auto-apply still queues only engineering roles", () => {
+  const sales = job("ae", { title: "Account Executive", category: "Sales & partnerships" });
+  assert.equal(scoreJob(sales, { ...profile, role_category: "all" }, now.valueOf()), null);
+});
