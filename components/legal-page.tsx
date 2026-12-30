@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export const legalUpdated = "December 14, 2026";
+export const legalUpdated = "December 30, 2026";
 
 export default function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (

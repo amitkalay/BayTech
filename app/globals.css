@@ -334,9 +334,25 @@ a { color:inherit; text-decoration:none; }
 .pick-actions button { padding:0; border:0; background:none; color:var(--muted); font-weight:600; cursor:pointer; }
 .pick-actions button:hover { color:var(--ink); }
 .legal-page p, .legal-page li { color:var(--muted); font-size:16px; line-height:1.65; }
-.legal-page ul { padding-left:20px; }
+.legal-page ul, .legal-page ol { padding-left:20px; }
 .legal-page a { color:var(--accent-dark); }
 .legal-links { margin-top:48px; font-size:13px !important; }
 .footer-legal a { color:inherit; }
 .footer-legal a:hover { color:var(--accent-dark); }
+.pick-submitting { background:#fff4e5; color:#8a4b00 !important; }
+.pick-note { grid-column:1 / -1; font-size:13px; }
+.pick-note summary { font-weight:620; cursor:pointer; }
+.question-form { display:flex; flex-direction:column; gap:16px; margin-top:14px; padding:18px; border:1px solid var(--soft); border-radius:14px; }
+.question-form fieldset { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; border:0; }
+.question-form legend { margin-bottom:8px; padding:0; font-size:13px; font-weight:620; }
+.question-form select { max-width:100%; }
+.question-form textarea { padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:white; font:inherit; font-weight:450; resize:vertical; }
+.question-help { max-height:140px; overflow:auto; white-space:pre-line; }
+.question-form > .account-quiet { align-self:start; }
+.account-note a { text-decoration:underline; }
+.role-input { display:flex; flex-wrap:wrap; align-items:center; gap:7px; min-height:44px; padding:6px 8px; border:1px solid var(--line); border-radius:12px; background:white; }
+.role-input:focus-within { border-color:var(--ink); }
+.account-card .role-input input:not([type=checkbox]):not([type=file]) { flex:1 1 170px; min-width:0; min-height:30px; padding:0 6px; border:0; outline:0; }
+.role-chip { display:inline-flex; align-items:center; gap:6px; padding:5px 6px 5px 11px; border-radius:99px; background:var(--accent-soft); color:var(--accent-dark); font-size:13px; }
+.role-chip button { display:inline-flex; padding:3px; border:0; border-radius:99px; background:none; color:inherit; cursor:pointer; }
 .account-legal { margin-top:24px; } .account-legal a { text-decoration:underline; }

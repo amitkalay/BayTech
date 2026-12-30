@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "BayTech Auto-Apply",
+  "version": "1.0.0",
+  "description": "Submits the job applications you approve on your BayTech account page, from your own browser.",
+  "minimum_chrome_version": "116",
+  "permissions": ["scripting", "storage"],
+  "host_permissions": ["https://job-boards.greenhouse.io/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://baytechjobs.fyi/account*", "https://www.baytechjobs.fyi/account*", "https://baytech-nine.vercel.app/account*"],
+      "js": ["site.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

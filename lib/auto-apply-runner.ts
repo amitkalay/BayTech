@@ -1,23 +1,41 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { selectWeeklyPicks, weekStart, type ApplicationRecord, type CandidateProfile } from "./auto-apply";
+import { canFillForm, fetchGreenhouseForm, greenhouseParts } from "./application-plan";
+import { missingForAutoApply, profileColumns, rankMatches, remainingThisWeek, type RankedMatch, weekStart, type ApplicationRecord, type CandidateProfile } from "./auto-apply";
 import type { Region } from "./job-rules";
 import { getJobs, type Job } from "./jobs";
 
 export type RunResult = { userId: string; queued: number; error?: string };
 
-const profileColumns = "id,email,full_name,linkedin_url,resume_path,resume_filename,auto_apply_enabled,weekly_limit,region,role_category,keywords,min_salary,needs_sponsorship,include_remote";
+const MAX_FORMS_CHECKED = 40;
+
+/** Walks down the ranking until enough roles are found whose forms are open and can be filled. */
+async function pickSubmittable(ranked: RankedMatch[], count: number) {
+  const chosen: RankedMatch[] = [];
+  const candidates = ranked.slice(0, MAX_FORMS_CHECKED);
+  while (chosen.length < count && candidates.length > 0) {
+    const batch = candidates.splice(0, count - chosen.length);
+    const usable = await Promise.all(batch.map(async (match) => {
+      const parts = greenhouseParts(match.key);
+      const lookup = parts && await fetchGreenhouseForm(parts.board, parts.id);
+      return lookup?.status === "open" && canFillForm(lookup.form);
+    }));
+    chosen.push(...batch.filter((_, index) => usable[index]));
+  }
+  return chosen;
+}
 
 /**
- * Queues this week's picks for one candidate. Picks are stored as "ready":
- * employer ATS APIs accept applications only with the employer's own key, so
- * the candidate finishes each application on the employer's site.
+ * Queues this week's picks for one candidate. Employer APIs accept applications
+ * only with the employer's own key, so picks are stored as "ready" and the
+ * BayTech extension submits them from the candidate's own browser.
  */
 export async function queueWeeklyPicks(db: SupabaseClient, profile: CandidateProfile, jobs: Job[], now = new Date()): Promise<RunResult> {
   const { data: history, error } = await db.from("applications")
     .select("job_key,role_fingerprint,week_start")
     .eq("user_id", profile.id);
   if (error) return { userId: profile.id, queued: 0, error: error.message };
-  const picks = selectWeeklyPicks(jobs, profile, history ?? [], now);
+  const remaining = remainingThisWeek(profile, history ?? [], now);
+  const picks = remaining ? await pickSubmittable(rankMatches(jobs, profile, history ?? [], now), remaining) : [];
   const week = weekStart(now);
   let queued = 0;
   for (const pick of picks) {
@@ -58,6 +76,8 @@ export async function runWeeklyAutoApply(db: SupabaseClient, now = new Date()) {
   };
   const results: RunResult[] = [];
   for (const profile of profiles) {
+    // The account page tells the candidate what is missing.
+    if (missingForAutoApply(profile).length > 0) continue;
     try {
       results.push(await queueWeeklyPicks(db, profile, await jobsFor(profile.region), now));
     } catch (failure) {

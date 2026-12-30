@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { parseProfileUpdate } from "@/lib/auto-apply";
+import { missingForAutoApply, missingMessage, parseProfileUpdate, profileColumns, type CandidateProfile } from "@/lib/auto-apply";
 import { sameOrigin } from "@/lib/request-guards";
 import { authConfigured, currentUser } from "@/lib/supabase/server";
-
-const profileColumns = "id,email,full_name,linkedin_url,resume_path,resume_filename,auto_apply_enabled,weekly_limit,region,role_category,keywords,min_salary,needs_sponsorship,include_remote";
 
 export async function GET() {
   if (!authConfigured()) return NextResponse.json({ configured: false, user: null });
@@ -11,7 +9,7 @@ export async function GET() {
   if (!supabase || !user) return NextResponse.json({ configured: true, user: null });
   const [profile, applications] = await Promise.all([
     supabase.from("profiles").select(profileColumns).eq("id", user.id).maybeSingle(),
-    supabase.from("applications").select("id,job_key,role_fingerprint,company,title,city,apply_url,score,status,week_start,created_at")
+    supabase.from("applications").select("id,job_key,role_fingerprint,company,title,city,apply_url,score,status,status_note,week_start,created_at")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(200),
   ]);
   if (profile.error || applications.error) {
@@ -47,6 +45,12 @@ export async function PUT(request: Request) {
     }
     update.resume_path = path;
     update.resume_filename = path && typeof body.resume_filename === "string" ? body.resume_filename.slice(0, 200) : null;
+  }
+  if (update.auto_apply_enabled === true) {
+    const { data: current, error: loadError } = await supabase.from("profiles").select(profileColumns).eq("id", user.id).maybeSingle();
+    if (loadError || !current) return NextResponse.json({ error: "We couldn’t save that just now. Please try again." }, { status: 503 });
+    const missing = missingForAutoApply({ ...(current as unknown as CandidateProfile), ...update });
+    if (missing.length > 0) return NextResponse.json({ error: missingMessage(missing), missing }, { status: 400 });
   }
   const { data, error } = await supabase.from("profiles").update({ ...update, updated_at: new Date().toISOString() })
     .eq("id", user.id).select(profileColumns).maybeSingle();
