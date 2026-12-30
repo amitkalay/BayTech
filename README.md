@@ -22,17 +22,26 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 The service-role key is used only by `/api/signups` and must never be exposed to the browser. Row-level security remains enabled with no public policies. `NEXT_PUBLIC_SUPABASE_URL` may supply the project URL, but the service-role key must remain server-only. `BAYTECH_SIGNUP_WEBHOOK_URL` and `BAYTECH_SIGNUP_WEBHOOK_SECRET` are supported as a temporary server-side fallback when Supabase is not configured. The concierge checkbox records interest only; the site does not collect payment or enroll anyone automatically.
 
-## Accounts and weekly auto-apply
+## Accounts and auto-apply
 
-Candidates sign in with Google through Supabase Auth at `/account`. Each account stores the Google email (required, read-only), an optional LinkedIn profile link, an optional resume (PDF or Word, up to 5 MB, in the private `resumes` storage bucket), and matching preferences.
+Candidates sign in with Google through Supabase Auth at `/account`. Auto-apply needs a resume (PDF or Word, up to 5 MB, in the private `resumes` storage bucket), a LinkedIn URL, first and last name, phone, city, US work authorization, and at least one role. The account page and the API name whatever is missing, and nothing runs until it is added.
 
-When a candidate turns on weekly auto-apply, a Vercel Cron job (`/api/cron/auto-apply`, Mondays 16:00 UTC) queues their top matching roles: 5 per week by default, configurable from 1 to 10. Auto-apply only picks software engineering and forward deployed roles. Matches use the candidate's region, role type, keywords, salary floor, sponsorship need and remote preference, then rank by keyword hits and recency. Candidates can also fill the week's remaining picks right away from their account page.
+Candidates type up to 10 roles, such as “Senior Software Engineer” or “Forward Deployed Engineer”. `lib/role-match.ts` compares them with posting titles in any category. A stated level must agree, and “Software Engineer” also covers backend, frontend and similar titles. Skills, salary, sponsorship need and remote preference refine the ranking. Auto-apply covers Bay Area roles.
 
-Every pick is recorded in `applications`, with unique constraints on the posting ID and on a company + title + city fingerprint, so a candidate is never queued twice for the same role or for a repost of it. Skipped picks stay recorded. Greenhouse, Ashby and Lever accept application submissions only with the employer's own API key, so picks are queued as "Ready to submit": the candidate opens each pick, finishes it on the employer's site, and marks it submitted.
+A Vercel Cron job (`/api/cron/auto-apply`, Mondays 16:00 UTC) finds each candidate's top matches, 1 to 10 a week, and candidates can also find them right away. Employer APIs accept applications only with the employer's own key, so the Chrome extension in `extension/` submits them from the candidate's browser when they press **Apply**:
+
+1. `/api/account/plans` reads each role's Greenhouse form and splits it into fields the account answers and required questions only the candidate can answer. Agreements, work history and self-identification questions always go to the candidate. Answers are saved per employer in `profiles.saved_answers`; other employers' forms only suggest them.
+2. The extension opens the form, fills it, and stops if any required field is empty.
+3. The application is recorded as `submitting` before the form is sent, and `submitted` once the employer's confirmation page appears. An interrupted run stays `submitting` until the candidate says what happened, so nobody applies twice.
+4. If an employer asks for an emailed code or a captcha, the candidate completes it in the open tab. The extension never tries to get around those checks.
+
+Auto-apply covers roles on Greenhouse whose forms don't require a full education or employment history section. Ashby roles and those Greenhouse forms are left out of the picks. Unique constraints on the posting ID and on a company + title + city fingerprint keep a candidate from being given the same role twice.
+
+The extension runs on the production domains listed in `extension/manifest.json`, not on preview deployments. After changing it, raise the version there and run `npm run pack:extension` to refresh the download on `/extension`.
 
 Setup:
 
-1. Apply `supabase/migrations/20261214000000_accounts_auto_apply.sql`.
+1. Apply `supabase/migrations/20261214000000_accounts_auto_apply.sql`, then `supabase/migrations/20261230000000_auto_apply_submissions.sql`.
 2. In Supabase, enable the Google provider (Authentication → Sign In / Providers) with a Google OAuth client, and add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs.
 3. In Google Cloud, create a Web OAuth client with the redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. While the Google app's publishing status is "Testing", only listed test users can sign in; publishing it requires a home page and privacy policy on Google's Branding page.
 4. Set these environment variables:
@@ -44,7 +53,7 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key   # server only
 CRON_SECRET=a-long-random-string                  # Vercel sends it to the cron route
 ```
 
-To run the auto-apply tests:
+To run the auto-apply tests (`tests/application-plan.test.ts` runs the same way):
 
 ```bash
 test_dir=$(mktemp -d)

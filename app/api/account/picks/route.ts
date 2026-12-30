@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { missingForAutoApply, missingMessage } from "@/lib/auto-apply";
 import { loadProfile, queueWeeklyPicks } from "@/lib/auto-apply-runner";
 import { getJobs } from "@/lib/jobs";
 import { sameOrigin } from "@/lib/request-guards";
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
   if (!db) return NextResponse.json({ error: "Auto-apply is being connected. Please try again shortly." }, { status: 503 });
   const profile = await loadProfile(db, user.id).catch(() => null);
   if (!profile) return NextResponse.json({ error: "Your profile couldn’t load just now." }, { status: 503 });
+  const missing = missingForAutoApply(profile);
+  if (missing.length > 0) return NextResponse.json({ error: missingMessage(missing), missing }, { status: 400 });
   if (!profile.auto_apply_enabled) return NextResponse.json({ error: "Turn on weekly auto-apply first." }, { status: 400 });
   const { jobs } = await getJobs(profile.region);
   const result = await queueWeeklyPicks(db, profile, jobs);

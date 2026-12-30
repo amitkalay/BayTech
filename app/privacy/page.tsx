@@ -11,13 +11,13 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li><strong>From Google sign-in:</strong> your email address and, if Google provides it, your name. We do not receive your Google password or access to your Gmail, Drive or other Google data.</li>
-        <li><strong>What you add:</strong> an optional LinkedIn profile link, an optional resume file, and your job preferences (region, role type, skills, salary floor, sponsorship need and remote preference).</li>
+        <li><strong>What you add:</strong> your LinkedIn profile link, resume file, phone number, city, US work authorization, job preferences (roles, skills, salary floor and remote preference), and your answers to questions employers ask on their application forms. Some employers require voluntary self-identification questions, such as gender or veteran status; we store those answers only if you enter them.</li>
         <li><strong>Your job picks:</strong> the roles BayTech queues for you each week and whether you marked them submitted or skipped.</li>
         <li><strong>Job alerts:</strong> if you sign up for alerts, your email, region and filter choices.</li>
       </ul>
 
       <h2>How we use it</h2>
-      <p>We use this information to sign you in, rank open roles against your preferences, queue up to your chosen number of roles each week, and make sure the same role is never queued for you twice. Applications are completed by you on each employer’s own website; BayTech does not send your resume or profile to employers.</p>
+      <p>We use this information to sign you in, rank open roles against your preferences, find up to your chosen number of roles each week, and make sure you never apply to the same role twice. When you choose to apply, the BayTech Chrome extension enters your details, answers and resume into each employer’s application form and submits it from your browser. Each employer then handles your application under its own privacy policy. The extension works only on your BayTech account page and on the Greenhouse application pages it opens.</p>
 
       <h2>Where it is stored</h2>
       <p>Account data and resumes are stored with Supabase. Resumes are kept in private storage that only you can open while signed in. The site is hosted on Vercel. We do not sell your information or use it for advertising.</p>
