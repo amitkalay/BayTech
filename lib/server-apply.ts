@@ -103,3 +103,19 @@ async function send(page: Page, { formUrl, fields, resume, claim, askForCode, de
   if (result.invalid.length) return { outcome: "not_sent", reason: `The employer’s form needs another look at: ${result.invalid.join(", ")}.` };
   return { outcome: "not_sent", reason: `Greenhouse didn’t accept the application${result.error ? `: ${result.error}` : "."}` };
 }
+
+export async function checkBrowser() {
+  const started = Date.now();
+  const script = await readFile(path.join(process.cwd(), "extension/form.js"), "utf8");
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch(await serverlessBrowser());
+  try {
+    const launched = Date.now() - started;
+    const page = await browser.newPage();
+    const response = await page.goto("https://job-boards.greenhouse.io/embed/job_app?for=gusto&token=8244953", { waitUntil: "networkidle", timeout: 40_000 });
+    await page.evaluate(script);
+    return { version: browser.version(), launched, total: Date.now() - started, status: response?.status(), title: await page.title(), fields: await page.locator("form input").count() };
+  } finally {
+    await browser.close();
+  }
+}
