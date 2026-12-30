@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>How we use it</h2>
-      <p>We use this information to sign you in, rank open roles against your preferences, find up to your chosen number of roles each week, and make sure you never apply to the same role twice. When you choose to apply, the BayTech Chrome extension enters your details, answers and resume into each employer’s application form and submits it from your browser. Each employer then handles your application under its own privacy policy. The extension works only on your BayTech account page and on the Greenhouse application pages it opens.</p>
+      <p>We use this information to sign you in, rank open roles against your preferences, find up to your chosen number of roles each week, and make sure you never apply to the same role twice. When you choose to apply, the BayTech Chrome extension enters your details, answers and resume into each employer’s application form and submits it from your browser. Each employer then handles your application under its own privacy policy. If your account is in our server pilot, a browser on BayTech’s server does this instead, and any code an employer emails you is used once and deleted. The extension works only on your BayTech account page and on the Greenhouse application pages it opens.</p>
 
       <h2>Where it is stored</h2>
       <p>Account data and resumes are stored with Supabase. Resumes are kept in private storage that only you can open while signed in. The site is hosted on Vercel. We do not sell your information or use it for advertising.</p>

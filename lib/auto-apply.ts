@@ -36,6 +36,8 @@ export type CandidateProfile = {
   min_salary?: number | null;
   needs_sponsorship: boolean;
   include_remote: boolean;
+  /** Pilot: BayTech's server submits applications. Set by an administrator, never by the candidate. */
+  server_apply?: boolean;
 };
 
 export type ApplicationStatus = "ready" | "submitting" | "submitted" | "skipped";
@@ -51,13 +53,15 @@ export type ApplicationRecord = {
   score: number;
   status: ApplicationStatus;
   status_note?: string | null;
+  /** When an employer last asked for a code it emailed to the candidate. */
+  code_requested_at?: string | null;
   week_start: string;
   created_at: string;
 };
 
-export type ProfileUpdate = Partial<Omit<CandidateProfile, "id" | "email" | "saved_answers">>;
+export type ProfileUpdate = Partial<Omit<CandidateProfile, "id" | "email" | "saved_answers" | "server_apply">>;
 
-export const profileColumns = "id,email,full_name,linkedin_url,resume_path,resume_filename,auto_apply_enabled,weekly_limit,region,roles,phone,location,work_status,saved_answers,keywords,min_salary,needs_sponsorship,include_remote";
+export const profileColumns = "id,email,full_name,linkedin_url,resume_path,resume_filename,auto_apply_enabled,weekly_limit,region,roles,phone,location,work_status,saved_answers,keywords,min_salary,needs_sponsorship,include_remote,server_apply";
 
 type Requirements = Pick<CandidateProfile, "full_name" | "linkedin_url" | "resume_path" | "phone" | "location" | "work_status" | "roles">;
 
