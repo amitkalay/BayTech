@@ -4,6 +4,10 @@
     "app/api/jobs/route.ts": {
       "maxDuration": 60
     },
+    "app/api/account/applications/send/route.ts": {
+      "maxDuration": 300,
+      "memory": 2048
+    },
     "app/api/cron/auto-apply/route.ts": {
       "maxDuration": 300
     }

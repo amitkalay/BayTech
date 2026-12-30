@@ -35,13 +35,15 @@ A Vercel Cron job (`/api/cron/auto-apply`, Mondays 16:00 UTC) finds each candida
 3. The application is recorded as `submitting` before the form is sent, and `submitted` once the employer's confirmation page appears. An interrupted run stays `submitting` until the candidate says what happened, so nobody applies twice.
 4. If an employer asks for an emailed code or a captcha, the candidate completes it in the open tab. The extension never tries to get around those checks.
 
+**Server pilot:** for accounts with `profiles.server_apply` set to true, `/api/account/applications/send` does steps 2 to 4 in a headless browser on the server, one role at a time, with nothing to install. It reuses `extension/form.js`. If Greenhouse emails a code, the account page asks for it while the server waits. The browser doesn't hide that it is automated, and a failed bot check ends the attempt. Only an administrator can turn it on, with SQL. Keep `playwright-core` on the release whose Chromium matches `@sparticuz/chromium`.
+
 Auto-apply covers roles on Greenhouse whose forms don't require a full education or employment history section. Ashby roles and those Greenhouse forms are left out of the picks. Unique constraints on the posting ID and on a company + title + city fingerprint keep a candidate from being given the same role twice.
 
 The extension runs on the production domains listed in `extension/manifest.json`, not on preview deployments. After changing it, raise the version there and run `npm run pack:extension` to refresh the download on `/extension`.
 
 Setup:
 
-1. Apply `supabase/migrations/20261214000000_accounts_auto_apply.sql`, then `supabase/migrations/20261230000000_auto_apply_submissions.sql`.
+1. Apply `supabase/migrations/20261214000000_accounts_auto_apply.sql`, then `supabase/migrations/20261230000000_auto_apply_submissions.sql` and `supabase/migrations/20261230010000_server_apply_pilot.sql`.
 2. In Supabase, enable the Google provider (Authentication → Sign In / Providers) with a Google OAuth client, and add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to the redirect URLs.
 3. In Google Cloud, create a Web OAuth client with the redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. While the Google app's publishing status is "Testing", only listed test users can sign in; publishing it requires a home page and privacy policy on Google's Branding page.
 4. Set these environment variables:

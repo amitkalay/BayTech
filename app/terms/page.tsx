@@ -9,7 +9,7 @@ export default function TermsPage() {
       <p>By using BayTech (baytechjobs.fyi) you agree to these terms.</p>
 
       <h2>The service</h2>
-      <p>BayTech lists technology company roles from employers’ public career boards and, if you opt in, finds a weekly list of roles that match your preferences. When you press apply, you authorize BayTech’s Chrome extension to submit your details and answers to those employers from your browser. You are responsible for those answers being true and for any agreement you accept in them. BayTech is not an employer or recruiter and does not guarantee interviews, offers, or the accuracy of employer listings, pay or sponsorship details.</p>
+      <p>BayTech lists technology company roles from employers’ public career boards and, if you opt in, finds a weekly list of roles that match your preferences. When you press apply, you authorize BayTech to submit your details and answers to those employers, through its Chrome extension or, if your account is in our server pilot, from BayTech’s server. You are responsible for those answers being true and for any agreement you accept in them. BayTech is not an employer or recruiter and does not guarantee interviews, offers, or the accuracy of employer listings, pay or sponsorship details.</p>
 
       <h2>Your account</h2>
       <p>You sign in with your Google account and are responsible for activity under it. Only upload a resume and profile information that you have the right to share, and keep it accurate.</p>

@@ -9,7 +9,7 @@ export async function GET() {
   if (!supabase || !user) return NextResponse.json({ configured: true, user: null });
   const [profile, applications] = await Promise.all([
     supabase.from("profiles").select(profileColumns).eq("id", user.id).maybeSingle(),
-    supabase.from("applications").select("id,job_key,role_fingerprint,company,title,city,apply_url,score,status,status_note,week_start,created_at")
+    supabase.from("applications").select("id,job_key,role_fingerprint,company,title,city,apply_url,score,status,status_note,code_requested_at,week_start,created_at")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(200),
   ]);
   if (profile.error || applications.error) {

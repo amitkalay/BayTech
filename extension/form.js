@@ -1,4 +1,4 @@
-// Fills a Greenhouse application form. Injected only into tabs the extension opened.
+// Fills a Greenhouse application form. Injected only into tabs the extension opened, and used by lib/server-apply.ts.
 globalThis.baytechForm ??= (() => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const tidy = (value) => (value ?? "").replace(/\s+/g, " ").replace(/\*\s*$/, "").trim();
@@ -49,8 +49,21 @@ globalThis.baytechForm ??= (() => {
     return Boolean(await until(() => chosen(input).length > 0, 1_500));
   }
 
-  /** The form clears whatever was entered before its scripts start, so wait until a menu responds. */
+  /** Resolves once the page has gone a second without loading anything new. */
+  async function settled() {
+    const count = () => performance.getEntriesByType("resource").length;
+    for (let seen = -1, tries = 0; seen !== count() && tries < 15; tries += 1) {
+      seen = count();
+      await wait(1_000);
+    }
+  }
+
+  /**
+   * The form clears whatever was entered before its scripts start, and touching a menu while they
+   * start can crash the page. So let it settle, then wait until a menu responds.
+   */
   async function interactive() {
+    await settled();
     const menu = document.querySelector("form input[role=combobox]");
     if (!menu) {
       await wait(3_000);
@@ -156,8 +169,19 @@ globalThis.baytechForm ??= (() => {
     return {
       confirmed: /\/confirmation\b/.test(location.pathname),
       invalid: [...new Set([...document.querySelectorAll("form [aria-invalid=true]")].filter((field) => !/security/i.test(field.id)).map(labelOf))],
+      needsCode: Boolean(byId("security-input-0")),
+      codeError: tidy(byId("email-verification-error")?.textContent),
+      error: tidy(byId("submit-error")?.textContent),
     };
   }
 
-  return { fill, submit, state };
+  /** Enters the code Greenhouse emailed to the candidate. Used by BayTech's server, not the extension. */
+  function enterCode(code) {
+    [...code].forEach((character, index) => {
+      const input = byId(`security-input-${index}`);
+      if (input) type(input, character);
+    });
+  }
+
+  return { fill, submit, state, enterCode };
 })();
